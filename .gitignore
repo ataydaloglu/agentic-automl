@@ -1,7 +1,8 @@
 __pycache__/
 *.pyc
 .venv/
-models/
+# local model weights: top-level folder only (src/automl_agent/models is code)
+/models/
 data/raw/*
 data/processed/*
 data/uploads/*
