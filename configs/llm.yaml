@@ -1,5 +1,5 @@
 # LLM settings. `backend` picks which one the agent uses: ollama | transformers.
-backend: transformers   # for now only transformers + Qwen2.5-0.5B-Instruct (Atay's choice)
+backend: ollama   # default since 2026-12-15: qwen3:4b-instruct (Atay's choice); 0.5B still via --backend transformers
 
 # Shared generation settings (both backends)
 temperature: 0.2
@@ -9,7 +9,8 @@ think: false            # Qwen3 thinking mode; off for tool calls (faster, fewer
 # Note: the installed qwen3:4b is the Thinking-2507 build: it always reasons (even with think: false),
 # which makes replies slow and often cut off before the tool call. The Instruct-2507 build does not think.
 ollama:
-  model: qwen3:4b                 # switch to qwen3:4b-instruct once it is pulled
+  model: qwen3:4b-instruct        # Instruct-2507, no thinking; qwen3:4b (thinking) still installed
+  num_ctx: 8192
   host: http://localhost:11434
 
 transformers:

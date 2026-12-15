@@ -8,6 +8,8 @@ Safety limits for a small model:
 - max_consecutive_failures stops the run after repeated invalid replies or failed calls
 - max_consecutive_repeats stops the run if it keeps asking for configs it already tried
 - only the first tool call of a reply is executed
+- defaults_first: a model's first run always uses its default params (the agent's params are
+  dropped and it is told so), so a bad first guess cannot rule out a good model
 When the loop ends without finish, the best run is finished automatically.
 """
 import random
@@ -26,6 +28,7 @@ from automl_agent.models.catalog import model_names
 from automl_agent.models.search_space import default_params
 from automl_agent.tools.context import ToolContext
 from automl_agent.tools.registry import call_tool, schemas_for
+from automl_agent.tools.validation import normalize_model_name
 
 
 @dataclass
@@ -36,6 +39,7 @@ class LoopConfig:
     window: int = 0                       # past exchanges kept verbatim (0: results table only)
     repeat_temperature: float = 0.9       # after a repeat / failure, sample more freely for one turn
     agent_tools: tuple[str, ...] = ("train_model", "finish")  # profile and catalog are in the intro
+    defaults_first: bool = True           # first run of every model uses its default params
 
 
 @dataclass
@@ -99,6 +103,7 @@ def run_agent(ctx: ToolContext, llm: LLMBackend, logger: RunLogger | None = None
         temperature = cfg.repeat_temperature if state.pending_feedback else None
         reply: LLMReply = llm.chat(state.build(note), schemas, temperature=temperature)
         state.pending_feedback = None
+        state.notice = None
 
         if not reply.tool_calls:
             failures += 1
@@ -112,10 +117,16 @@ def run_agent(ctx: ToolContext, llm: LLMBackend, logger: RunLogger | None = None
             continue
 
         call: ToolCall = reply.tool_calls[0]
+        forced = cfg.defaults_first and _force_defaults(ctx, call)
         result = call_tool(ctx, call.name, call.arguments)
         counts[call.name] = counts.get(call.name, 0) + 1
+        feedback = tool_feedback(result)
+        if forced:
+            result["defaults_forced"] = True
+            state.notice = prompts.DEFAULTS_FIRST.format(model=call.arguments["model"])
+            feedback = state.notice + " " + feedback
         state.add_exchange([assistant_message(LLMReply(content="", tool_calls=[call])),
-                            tool_message(call.name, tool_feedback(result))])
+                            tool_message(call.name, feedback)])
         _log(logger, steps, reply, call, result, note)
 
         if result.get("status") == "error":
@@ -153,6 +164,22 @@ def run_agent(ctx: ToolContext, llm: LLMBackend, logger: RunLogger | None = None
         models_tried=list(dict.fromkeys(r.model for r in ctx.history.successful())),
         best_curve=ctx.history.best_so_far_curve(), seconds=round(time.perf_counter() - t0, 1),
     )
+
+
+def _force_defaults(ctx: ToolContext, call: ToolCall) -> bool:
+    """If this trains a known model that has no successful run yet, drop its params (use defaults).
+
+    Returns True when params the agent asked for were dropped."""
+    if call.name != "train_model" or not isinstance(call.arguments, dict):
+        return False
+    model = normalize_model_name(call.arguments.get("model", ""))
+    if model not in model_names(ctx.task) or any(r.model == model for r in ctx.history.successful()):
+        return False
+    params = call.arguments.get("params")
+    defaults = default_params(ctx.task, model)
+    changed = isinstance(params, dict) and any(defaults.get(k, object()) != v for k, v in params.items())
+    call.arguments = {**call.arguments, "model": model, "params": {}}
+    return bool(changed)
 
 
 def _log(logger, step, reply, call, result, note) -> None:

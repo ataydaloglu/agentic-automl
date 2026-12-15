@@ -76,3 +76,19 @@ def test_repeat_gets_correction(data):
     llm = ScriptedLLM([call("train_model", model="knn"), call("train_model", model="knn"), call("finish")])
     run_agent(make_context(data, max_runs=5), llm)
     assert "already in the results table" in llm.seen[2][-1]["content"]
+
+def test_first_run_of_a_model_uses_defaults(data):
+    llm = ScriptedLLM([call("train_model", model="knn", params={"n_neighbors": 41}),
+                       call("train_model", model="knn", params={"n_neighbors": 41}), call("finish")])
+    ctx = make_context(data, max_runs=5)
+    run_agent(ctx, llm)
+    first, second = ctx.history.runs[0], ctx.history.runs[1]
+    assert first.params["n_neighbors"] == 5 and second.params["n_neighbors"] == 41
+    assert "first run of knn always uses its default settings" in llm.seen[1][-1]["content"]
+
+
+def test_defaults_first_can_be_turned_off(data):
+    llm = ScriptedLLM([call("train_model", model="knn", params={"n_neighbors": 41}), call("finish")])
+    ctx = make_context(data, max_runs=5)
+    run_agent(ctx, llm, cfg=LoopConfig(defaults_first=False))
+    assert ctx.history.runs[0].params["n_neighbors"] == 41

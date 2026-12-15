@@ -1,8 +1,8 @@
-"""CLI: run the agent on one dataset and score its final choice against the reference.
+﻿"""CLI: run the agent on one dataset and score its final choice against the reference.
 
 Usage:
   python scripts/run_agent.py --dataset sonar --budget 20
-  python scripts/run_agent.py --dataset kin8nm --budget 10 --seed 0 --backend transformers
+  python scripts/run_agent.py --dataset kin8nm --budget 10 --seed 0 --backend ollama
 
 The dataset name is only used here (harness side); the agent sees anonymous data.
 Logs: results/runs/<time>_<dataset>_seed<k>/ (steps.jsonl, summary.json).
@@ -30,7 +30,7 @@ def main() -> None:
     ap.add_argument("--backend", choices=["transformers", "ollama"], default=None)
     ap.add_argument("--max-steps", type=int, default=None)
     ap.add_argument("--model", default=None,
-                    help="override the transformers model, e.g. Qwen/Qwen2.5-1.5B-Instruct (default: configs/llm.yaml)")
+                    help="override the model of the chosen backend, e.g. qwen3:4b-instruct or Qwen/Qwen2.5-0.5B-Instruct (default: configs/llm.yaml)")
     ap.add_argument("--think", action="store_true", help="let a thinking model reason before answering (Ollama)")
     ap.add_argument("--max-new-tokens", type=int, default=None)
     args = ap.parse_args()

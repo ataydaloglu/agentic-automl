@@ -18,6 +18,7 @@ class ConversationState:
     window: int = 0                                  # exchanges kept verbatim (0 = none)
     exchanges: list[list[Message]] = field(default_factory=list)
     pending_feedback: str | None = None              # correction for the next turn (bad output, repeats)
+    notice: str | None = None                        # plain info for the next turn (no temperature change)
 
     def add_exchange(self, messages: list[Message]) -> None:
         self.exchanges.append(messages)
@@ -26,7 +27,7 @@ class ConversationState:
         msgs: list[Message] = [{"role": "system", "content": self.system}, {"role": "user", "content": self.intro}]
         for ex in (self.exchanges[-self.window:] if self.window > 0 else []):
             msgs.extend(ex)
-        note = state_note if not self.pending_feedback else f"{self.pending_feedback}\n{state_note}"
+        note = "\n".join(x for x in (self.notice, self.pending_feedback, state_note) if x)
         msgs.append({"role": "user", "content": note})
         return msgs
 

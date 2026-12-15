@@ -12,6 +12,8 @@ within {budget} training runs.
 Reply with exactly ONE tool call, never plain text. Tools: train_model, finish.
 Never repeat a config that is already in the results table.
 Each step, decide: try a NEW model, or TUNE the best model (change one or two params).
+The first run of every model always uses its default settings (params are ignored). \
+So to try a new model, call train_model with the model name and empty params.
 First try several different models. Then tune the best one. If tuning stops helping, try the next best model.
 If train score is much higher than val score (gap above 0.05), make the model simpler.
 When no runs are left, call finish."""
@@ -69,7 +71,7 @@ def state_note(rows: list[dict[str, Any]], runs_remaining: int, untried_models: 
         parts.append('No runs left. Call finish: {"name": "finish", "arguments": {}}')
     else:
         if untried_models:
-            parts.append(f"Models not tried yet: {', '.join(untried_models)}.")
+            parts.append(f"Models not tried yet (first run uses default settings): {', '.join(untried_models)}.")
         parts.append("Next: call train_model (a new model, or the best model with changed params) or finish.")
     return "\n".join(parts)
 
@@ -82,5 +84,7 @@ def parse_error_message(errors: list[str]) -> str:
     return "Your tool call could not be read: " + " ".join(errors) + " " + NO_TOOL_CALL
 
 
+DEFAULTS_FIRST = ("Rule: the first run of {model} always uses its default settings, so your params were "
+                  "not used. Tune it from the next run on if it looks promising.")
 REPEATED_CONFIG = "That config is already in the results table (no run used). Choose a different config."
 FAILED_CALL = "Your last call failed: {error} Fix it and call again."
