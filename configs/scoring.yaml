@@ -1,5 +1,7 @@
 # How an agent result is scored against results/reference/dataset_benchmark.json.
 # normalized = (agent - worst) / (best - worst), using the reference best/worst default model.
+# Every result is scored twice: on validation (CV mean of the chosen run vs reference CV scores)
+# and on test (held-out test score vs reference test scores). Test is the fairer one.
 
 correct_model_tolerance: 0.005  # a model counts as "correct" if its reference score is within this of the best
 top_score_tolerance: 0.01       # correct model reaching best - this (or above) gets the top tier
@@ -11,3 +13,7 @@ tiers:
   correct_but_lower: 0.75       # correct model, lower score (weak settings)
   wrong_but_close: 0.5          # wrong model, normalized > close_normalized
   wrong_and_low_scale: 0.25     # wrong model, lower score: scale * normalized, clipped to [0, scale]
+
+# Overrides used only for the test-based score (same keys as above; empty = same thresholds).
+# The test splits are small (sonar: 42 rows), so one wrong prediction moves the score by ~2 points.
+test: {}

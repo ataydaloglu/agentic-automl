@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from automl_agent.agent import LoopConfig, RunLogger, run_agent  # noqa: E402
 from automl_agent.data import list_datasets, prepare_task_data  # noqa: E402
-from automl_agent.evaluation.agent_scoring import score_dataset  # noqa: E402
+from automl_agent.evaluation.agent_scoring import score_val_and_test  # noqa: E402
 from automl_agent.llm import load_llm_settings, make_backend  # noqa: E402
 from automl_agent.reference import load_reference  # noqa: E402
 from automl_agent.tools import make_context  # noqa: E402
@@ -52,13 +52,17 @@ def main() -> None:
     summary = {"dataset": args.dataset, "seed": args.seed, "budget": args.budget, "llm": model_tag,
                "agent": asdict(result)}
     if result.final:
-        score = score_dataset(load_reference(), args.dataset, result.final["model"], result.final["val_score"])
-        summary["score"] = asdict(score)
+        ref = load_reference()
+        test = (result.final.get("test") or {}).get(ref.primary_metric(args.dataset))
+        scores = score_val_and_test(ref, args.dataset, result.final["model"], result.final["val_score"], test)
+        summary["score"] = asdict(scores["val"])
+        if "test" in scores:
+            summary["score_test"] = asdict(scores["test"])
         print(f"Final: run {result.final['run_id']} {result.final['model']} {result.final['params']}")
-        print(f"val={result.final['val_score']:.4f} test={result.final['test']} "
-              f"| reference best {score.best_model} {score.best_score:.4f}")
-        print(f"correct model: {score.correct_model} | normalized {score.normalized:.3f} | "
-              f"tier {score.tier} | points {score.points:.3f}")
+        for split, s in scores.items():
+            print(f"[{split}] agent {s.agent_score:.4f} | reference best {s.best_model} {s.best_score:.4f} | "
+                  f"correct model: {s.correct_model} | normalized {s.normalized:.3f} | "
+                  f"tier {s.tier} | points {s.points:.3f}")
     else:
         print("The agent did not produce any successful run.")
     print(f"finished_by={result.finished_by} stop={result.stop_reason} steps={result.steps} "

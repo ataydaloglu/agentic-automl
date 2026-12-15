@@ -21,7 +21,12 @@ class ScoringConfig:
     wrong_and_low_scale: float = 0.25
 
 
-def load_scoring_config(path: Path = SCORING_CONFIG) -> ScoringConfig:
+def load_scoring_config(path: Path = SCORING_CONFIG, split: str = "val") -> ScoringConfig:
+    """split="test" applies the overrides in the file's `test:` block on top of the rest."""
     raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    test = raw.pop("test", None) or {}
     tiers = raw.pop("tiers", {})
-    return ScoringConfig(**raw, **tiers)
+    values = {**raw, **tiers}
+    if split == "test":
+        values.update({k: v for k, v in test.items() if k != "tiers"}, **(test.get("tiers") or {}))
+    return ScoringConfig(**values)

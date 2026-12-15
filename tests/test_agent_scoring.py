@@ -1,7 +1,7 @@
-"""Tests for scoring the agent against the reference (uses a small fake reference)."""
+﻿"""Tests for scoring the agent against the reference (uses a small fake reference)."""
 import pytest
 
-from automl_agent.evaluation.agent_scoring import correct_models, score_dataset, score_run
+from automl_agent.evaluation.agent_scoring import correct_models, score_dataset, score_run, score_val_and_test
 from automl_agent.evaluation.scoring_config import ScoringConfig, load_scoring_config
 from automl_agent.reference.lookup import Reference
 
@@ -64,3 +64,42 @@ def test_score_run_table():
 
 def test_config_file_loads():
     assert load_scoring_config() == ScoringConfig()
+
+
+def _ref_with_test():
+    val = {"xgboost": 0.90, "random_forest": 0.88, "logistic_regression": 0.60}
+    test = {"xgboost": 0.85, "random_forest": 0.87, "logistic_regression": 0.55}  # best on test differs
+    models = {m: {"val": {"f1_macro": {"mean": val[m], "std": 0.0}}, "test": {"f1_macro": test[m]}} for m in val}
+    return Reference({"setup": {}, "datasets": {"d": {
+        "primary_metric": "f1_macro", "best_model": "xgboost", "worst_model": "logistic_regression",
+        "models": models}}})
+
+
+def test_reference_best_and_worst_on_test_split():
+    ref = _ref_with_test()
+    assert ref.best("d", "test") == ("random_forest", 0.87) and ref.worst("d", "test")[0] == "logistic_regression"
+    assert ref.best("d") == ("xgboost", 0.90)
+
+
+def test_test_split_uses_reference_test_scores():
+    ref = _ref_with_test()
+    r = score_dataset(ref, "d", "random_forest", 0.86, CFG, split="test")
+    assert r.split == "test" and r.best_model == "random_forest" and r.correct_model
+    assert r.tier == "correct_and_top" and r.normalized == pytest.approx(31 / 32)
+    v = score_dataset(ref, "d", "random_forest", 0.86, CFG, split="val")
+    assert not v.correct_model and v.tier == "wrong_and_low"  # same choice, judged on val
+
+
+def test_score_val_and_test_reports_both():
+    out = score_val_and_test(_ref_with_test(), "d", "xgboost", 0.91, 0.80)
+    assert out["val"].tier == "beat_best" and out["test"].split == "test" and out["test"].points < 1.0
+    assert set(score_val_and_test(_ref_with_test(), "d", "xgboost", 0.91, None)) == {"val"}
+
+
+def test_test_overrides_in_config(tmp_path):
+    p = tmp_path / "s.yaml"
+    p.write_text("correct_model_tolerance: 0.005\ntiers:\n  wrong_but_close: 0.5\n"
+                 "test:\n  correct_model_tolerance: 0.02\n  tiers:\n    wrong_but_close: 0.4\n")
+    assert load_scoring_config(p).correct_model_tolerance == 0.005
+    t = load_scoring_config(p, split="test")
+    assert t.correct_model_tolerance == 0.02 and t.wrong_but_close == 0.4

@@ -9,6 +9,11 @@ Tiers (thresholds in configs/scoring.yaml):
 
 "Correct model" = any model whose reference score is within correct_model_tolerance
 of the dataset's best. Metrics are higher-is-better (macro F1, R2).
+
+split="val": the agent's CV score of its chosen run vs the reference CV scores.
+split="test": the agent's held-out test score vs the reference test scores (the same
+unseen rows for both, so picking the best of many runs gives no advantage there).
+Thresholds for test can be overridden in the `test:` block of scoring.yaml.
 """
 from dataclasses import asdict, dataclass
 
@@ -21,6 +26,7 @@ from automl_agent.reference.lookup import Reference
 @dataclass
 class DatasetScore:
     dataset: str
+    split: str              # val | test
     metric: str
     chosen_model: str
     agent_score: float
@@ -35,9 +41,9 @@ class DatasetScore:
     points: float
 
 
-def correct_models(ref: Reference, dataset: str, tolerance: float) -> list[str]:
-    best = ref.best(dataset)[1]
-    return [m for m in ref.models(dataset) if ref.score(dataset, m) >= best - tolerance]
+def correct_models(ref: Reference, dataset: str, tolerance: float, split: str = "val") -> list[str]:
+    best = ref.best(dataset, split)[1]
+    return [m for m in ref.models(dataset) if ref.score(dataset, m, split=split) >= best - tolerance]
 
 
 def normalize(value: float, worst: float, best: float) -> float:
@@ -45,11 +51,11 @@ def normalize(value: float, worst: float, best: float) -> float:
 
 
 def score_dataset(ref: Reference, dataset: str, chosen_model: str, agent_score: float,
-                  cfg: ScoringConfig | None = None) -> DatasetScore:
-    cfg = cfg or load_scoring_config()
-    best_model, best = ref.best(dataset)
-    worst = ref.worst(dataset)[1]
-    correct = correct_models(ref, dataset, cfg.correct_model_tolerance)
+                  cfg: ScoringConfig | None = None, split: str = "val") -> DatasetScore:
+    cfg = cfg or load_scoring_config(split=split)
+    best_model, best = ref.best(dataset, split)
+    worst = ref.worst(dataset, split)[1]
+    correct = correct_models(ref, dataset, cfg.correct_model_tolerance, split)
     is_correct = chosen_model in correct
     norm = normalize(agent_score, worst, best)
 
@@ -65,8 +71,17 @@ def score_dataset(ref: Reference, dataset: str, chosen_model: str, agent_score: 
         tier = "wrong_and_low"
         points = min(max(cfg.wrong_and_low_scale * norm, 0.0), cfg.wrong_and_low_scale)
 
-    return DatasetScore(dataset, ref.primary_metric(dataset), chosen_model, agent_score, best_model, best,
+    return DatasetScore(dataset, split, ref.primary_metric(dataset), chosen_model, agent_score, best_model, best,
                         worst, correct, is_correct, agent_score - best, norm, tier, points)
+
+
+def score_val_and_test(ref: Reference, dataset: str, chosen_model: str, val_score: float,
+                       test_score: float | None) -> dict[str, DatasetScore]:
+    """Both scores for one final choice: {"val": ..., "test": ...} (test left out if unknown)."""
+    out = {"val": score_dataset(ref, dataset, chosen_model, val_score, split="val")}
+    if test_score is not None:
+        out["test"] = score_dataset(ref, dataset, chosen_model, test_score, split="test")
+    return out
 
 
 def score_run(ref: Reference, results: dict[str, tuple[str, float]],
