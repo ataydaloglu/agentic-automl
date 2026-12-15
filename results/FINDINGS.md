@@ -71,6 +71,8 @@ qwen3:4b-instruct, 4 set. "Model" = denenen farklı model sayısı (7 üzerinden
 | 8 | Ajan, geri bildirimli | 1.00 | 0.80 | 1.01 | 0.97 | 7.0 | 100% | 100% | 4 |
 | 8 | Ajan, geri bildirimsiz | 1.00 | 0.80 | 1.00 | 0.96 | 7.0 | 100% | 100% | 4 |
 | 8 | Rastgele arama (5 seed) | 0.65 | 0.44 | 0.89 | 0.69 | 5.0 | 70% | 55% | 20 |
+| 10 | Ajan, geri bildirimli | 1.00 | 0.78 | 1.04 | 0.88 | 7.0 | 100% | 100% | 12 |
+| 10 | Ajan, geri bildirimsiz | 1.00 | 0.68 | 1.01 | 0.95 | 7.0 | 100% | 75% | 12 |
 | 20 | Ajan, geri bildirimli | 1.00 | 0.78 | 1.04 | 0.88 | 7.0 | 100% | 100% | 4 |
 | 20 | Ajan, geri bildirimsiz | 1.00 | 0.80 | 1.01 | 0.96 | 7.0 | 100% | 100% | 4 |
 | 20 | Rastgele arama (5 seed) | 0.85 | 0.64 | 0.98 | 0.75 | 6.8 | 90% | 70% | 20 |
@@ -90,6 +92,41 @@ qwen3:4b-instruct, 4 set. "Model" = denenen farklı model sayısı (7 üzerinden
 - **Geri bildirimin değerini ölçmek için** ajanın keşif ile ayar yapma arasında gerçekten seçim yapmak zorunda
   kaldığı bir kurulum gerekiyor. Örneğin bütçe 10-12: 7 varsayılan denemeden sonra kalan haklarla ayar
   yapılır, geri bildirim burada işe yarar. Ölçümü güvenilir yapmak için de daha çok seed ve 10 setin hepsi gerekiyor.
+
+
+## Bütçe 10: geri bildirim az da olsa fark ediyor mu?
+
+qwen3:4b-instruct, bütçe 10, "önce varsayılan" açık, sıcaklık 0.7, 3 LLM seed'i (0, 1, 2); iki ajan da aynı ayarlarla. Puan tavanı olmasın diye ham skorlar ve normalize skor kullanıldı. Fark = geri bildirimli − geri bildirimsiz, aynı set ve aynı seed eşleştirildi.
+
+| Set | Val (gb / gbsiz) | Test (gb / gbsiz) | Val farkı ort. ± sapma | Test farkı ort. ± sapma | Eşleşme |
+|---|---|---|---|---|---|
+| concrete_strength | 0.9158 / 0.9177 | 0.9425 / 0.9409 | -0.0019 ± 0.0014 | +0.0015 ± 0.0023 | 3 |
+| kin8nm | 0.8449 / 0.8449 | 0.8642 / 0.8642 | +0.0000 ± 0.0000 | +0.0000 ± 0.0000 | 3 |
+| phoneme | 0.8735 / 0.8738 | 0.8982 / 0.8892 | -0.0003 ± 0.0000 | +0.0090 ± 0.0000 | 3 |
+| sonar | 0.8613 / 0.8472 | 0.7846 / 0.8325 | +0.0141 ± 0.0000 | -0.0479 ± 0.0000 | 3 |
+
+Tüm eşleşmeler (12): val normalize farkı +0.032 (gb önde: 4, eşit: 3, gbsiz önde: 5); test normalize farkı -0.072 (gb önde: 4, eşit: 3, gbsiz önde: 5).
+
+7 varsayılan denemeden sonra kalan haklar:
+
+| Yöntem | Ayar denemesi (koşu başına, 3 üzerinden) | En iyi val'i iyileştirdiği koşular |
+|---|---|---|
+| Geri bildirimli | 2.8 | 6 / 12 |
+| Geri bildirimsiz | 3.0 | 6 / 12 |
+
+### Yorum
+
+- **Geri bildirimin ölçülebilir bir etkisi yok.** 12 eşleşmenin 4'ünde geri bildirimli ajan, 5'inde
+  geri bildirimsiz ajan önde, 3'ü eşit. Farklar küçük ve yönleri setten sete değişiyor.
+- **Sette görülen tek kayda değer fark Sonar'da** (val +0.014 geri bildirimli lehine, test −0.048 aleyhine).
+  Sonar'ın test seti 42 satır, tek bir örnek ~0.024 ediyor. Bu fark gürültü düzeyinde.
+- **İki ajan da 7 varsayılandan sonra kalan 3 hakkı ayara harcadı** ve ikisi de 12 koşunun 6'sında en iyi
+  val'i iyileştirdi. Geri bildirimsiz ajanın da iyileştirebilmesinin sebebi, sondaki "val'e göre en iyiyi
+  seç" adımı: kör de ayar yapsa, iyi olan otomatik seçiliyor.
+- **Seed'ler arasında sapma çok küçük** (sıcaklık 0.7'de bile koşular neredeyse aynı). Bu yüzden ortalama ±
+  sapma, gürültüden çok modelin kararlılığını gösteriyor; daha çok seed büyük ihtimalle sonucu değiştirmez.
+- **Sonuç:** Bu kurulumda (qwen3:4b, bu katalog, bu 4 set) sonuçları görmek ajanın kararlarını anlamlı şekilde
+  iyileştirmiyor. Ajanın değeri, veri özetine bakarak hangi modelleri deneyeceğini bilmesinden geliyor.
 
 
 ## Yorum

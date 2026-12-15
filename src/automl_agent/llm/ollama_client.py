@@ -32,7 +32,8 @@ class OllamaBackend:
             tools=tools or None,
             think=self.settings.think,
             options={"temperature": temp, "num_predict": self.settings.max_new_tokens,
-                     "num_ctx": self.settings.ollama.num_ctx},
+                     "num_ctx": self.settings.ollama.num_ctx,
+                     **({"seed": self.settings.seed} if self.settings.seed is not None else {})},
         )
         msg = response.message
         text = msg.content or ""

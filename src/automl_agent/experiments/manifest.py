@@ -20,7 +20,7 @@ def llm_block(settings) -> dict[str, Any]:
     backend = settings.backend
     model = settings.ollama.model if backend == "ollama" else settings.transformers.model
     block = {"backend": backend, "model": model, "temperature": settings.temperature,
-             "max_new_tokens": settings.max_new_tokens, "think": settings.think}
+             "max_new_tokens": settings.max_new_tokens, "think": settings.think, "seed": settings.seed}
     if backend == "ollama":
         block["num_ctx"] = settings.ollama.num_ctx
     return block

@@ -128,6 +128,83 @@ def budget_section(d: pd.DataFrame) -> list[str]:
     return lines + ["", BUDGET_READING]
 
 
+def _after_defaults(run: str) -> dict:
+    """What a run did with the runs left after each model had its first (default) run.
+
+    Returns tuning runs (a model already tried), new-model runs, and the best val before/after."""
+    steps = RUNS / run / "steps.jsonl"
+    seen, best_before, best_after, tune, new = set(), None, None, 0, 0
+    for line in steps.read_text(encoding="utf-8").splitlines():
+        r = json.loads(line).get("result") or {}
+        if not r.get("budget_used"):
+            continue
+        all_tried = len(seen) == 7
+        if all_tried:
+            tune += r["model"] in seen
+            best_after = max(best_after or -1e9, r["val_score"])
+        else:
+            new += r["model"] not in seen
+            best_before = max(best_before or -1e9, r["val_score"])
+        seen.add(r["model"])
+    return {"tune": tune, "best_before": best_before, "best_after": best_after,
+            "improved": best_after is not None and best_before is not None and best_after > best_before}
+
+
+def feedback_section(d: pd.DataFrame) -> list[str]:
+    """Budget 10: feedback vs no-feedback agent, paired by dataset and LLM seed, uncapped scores."""
+    d = d[(d["budget"] == 10) & d["tag"].isin(["qwen3-no-hints", "qwen3-no-feedback"])].copy()
+    if d.empty:
+        return []
+    d["method"] = d["tag"].map({"qwen3-no-hints": "fb", "qwen3-no-feedback": "nofb"})
+    extra = d["run"].map(_after_defaults)
+    d["tune"] = extra.map(lambda x: x["tune"])
+    d["improved"] = extra.map(lambda x: x["improved"])
+    p = d.pivot_table(index=["dataset", "llm_seed"], columns="method",
+                      values=["val_score", "test_score", "val_normalized", "test_normalized"])
+    p = p.dropna()
+    diff = pd.DataFrame({k: p[(k, "fb")] - p[(k, "nofb")] for k in
+                         ("val_score", "test_score", "val_normalized", "test_normalized")})
+    lines = ["", "## Bütçe 10: geri bildirim az da olsa fark ediyor mu?", "",
+             "qwen3:4b-instruct, bütçe 10, \"önce varsayılan\" açık, sıcaklık 0.7, 3 LLM seed'i (0, 1, 2); iki ajan da "
+             "aynı ayarlarla. Puan tavanı olmasın diye ham skorlar ve normalize skor kullanıldı. Fark = geri "
+             "bildirimli − geri bildirimsiz, aynı set ve aynı seed eşleştirildi.", "",
+             "| Set | Val (gb / gbsiz) | Test (gb / gbsiz) | Val farkı ort. ± sapma | Test farkı ort. ± sapma "
+             "| Eşleşme |", "|---|---|---|---|---|---|"]
+    for ds in sorted(p.index.get_level_values(0).unique()):
+        q, f = p.loc[ds], diff.loc[ds]
+        lines.append(f"| {ds} | {q[('val_score', 'fb')].mean():.4f} / {q[('val_score', 'nofb')].mean():.4f} "
+                     f"| {q[('test_score', 'fb')].mean():.4f} / {q[('test_score', 'nofb')].mean():.4f} "
+                     f"| {f['val_score'].mean():+.4f} ± {f['val_score'].std(ddof=0):.4f} "
+                     f"| {f['test_score'].mean():+.4f} ± {f['test_score'].std(ddof=0):.4f} | {len(f)} |")
+    lines += ["", f"Tüm eşleşmeler ({len(diff)}): val normalize farkı {diff['val_normalized'].mean():+.3f} "
+              f"(gb önde: {(diff['val_score'] > 0).sum()}, eşit: {(diff['val_score'] == 0).sum()}, "
+              f"gbsiz önde: {(diff['val_score'] < 0).sum()}); test normalize farkı {diff['test_normalized'].mean():+.3f} "
+              f"(gb önde: {(diff['test_score'] > 0).sum()}, eşit: {(diff['test_score'] == 0).sum()}, "
+              f"gbsiz önde: {(diff['test_score'] < 0).sum()}).", "",
+              "7 varsayılan denemeden sonra kalan haklar:", "",
+              "| Yöntem | Ayar denemesi (koşu başına, 3 üzerinden) | En iyi val'i iyileştirdiği koşular |", "|---|---|---|"]
+    for m, label in (("fb", "Geri bildirimli"), ("nofb", "Geri bildirimsiz")):
+        x = d[d["method"] == m]
+        lines.append(f"| {label} | {x['tune'].mean():.1f} | {int(x['improved'].sum())} / {len(x)} |")
+    return lines + ["", FEEDBACK_READING]
+
+
+FEEDBACK_READING = """### Yorum
+
+- **Geri bildirimin ölçülebilir bir etkisi yok.** 12 eşleşmenin 4'ünde geri bildirimli ajan, 5'inde
+  geri bildirimsiz ajan önde, 3'ü eşit. Farklar küçük ve yönleri setten sete değişiyor.
+- **Sette görülen tek kayda değer fark Sonar'da** (val +0.014 geri bildirimli lehine, test −0.048 aleyhine).
+  Sonar'ın test seti 42 satır, tek bir örnek ~0.024 ediyor. Bu fark gürültü düzeyinde.
+- **İki ajan da 7 varsayılandan sonra kalan 3 hakkı ayara harcadı** ve ikisi de 12 koşunun 6'sında en iyi
+  val'i iyileştirdi. Geri bildirimsiz ajanın da iyileştirebilmesinin sebebi, sondaki "val'e göre en iyiyi
+  seç" adımı: kör de ayar yapsa, iyi olan otomatik seçiliyor.
+- **Seed'ler arasında sapma çok küçük** (sıcaklık 0.7'de bile koşular neredeyse aynı). Bu yüzden ortalama ±
+  sapma, gürültüden çok modelin kararlılığını gösteriyor; daha çok seed büyük ihtimalle sonucu değiştirmez.
+- **Sonuç:** Bu kurulumda (qwen3:4b, bu katalog, bu 4 set) sonuçları görmek ajanın kararlarını anlamlı şekilde
+  iyileştirmiyor. Ajanın değeri, veri özetine bakarak hangi modelleri deneyeceğini bilmesinden geliyor.
+"""
+
+
 def main() -> None:
     d = pd.read_csv(TABLE_PATH)
     d = d[d["valid"]].copy()
@@ -172,6 +249,7 @@ def main() -> None:
             lines.append(f"| {label} | {_fmt(r.val)} | {_fmt(r.test)} | {_fmt(r.vn)} | {_fmt(r.tn)} | {int(r.n)} |")
     lines += ["", LOOP_READING]
     lines += budget_section(d_all)
+    lines += feedback_section(d_all)
     lines += ["", READING]
     OUT.write_text("\n".join(lines), encoding="utf-8")
     print(f"wrote {OUT}")

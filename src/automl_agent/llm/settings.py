@@ -33,6 +33,7 @@ class TransformersSettings:
 class LLMSettings:
     backend: str = "ollama"
     temperature: float = 0.2
+    seed: int | None = None    # sampling seed (Ollama); vary it to repeat a run with different sampling
     max_new_tokens: int = 1024
     think: bool = False
     ollama: OllamaSettings = field(default_factory=OllamaSettings)

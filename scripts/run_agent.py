@@ -39,6 +39,8 @@ def main() -> None:
                     help="override the model of the chosen backend, e.g. qwen3:4b-instruct or Qwen/Qwen2.5-0.5B-Instruct (default: configs/llm.yaml)")
     ap.add_argument("--think", action="store_true", help="let a thinking model reason before answering (Ollama)")
     ap.add_argument("--max-new-tokens", type=int, default=None)
+    ap.add_argument("--temperature", type=float, default=None, help="LLM sampling temperature (default: configs/llm.yaml)")
+    ap.add_argument("--llm-seed", type=int, default=None, help="LLM sampling seed (Ollama), to repeat a run")
     ap.add_argument("--tag", default="default", help="experiment name for results/experiments.csv, e.g. no-hints")
     ap.add_argument("--notes", default="", help="free text stored in the manifest")
     ap.add_argument("--no-reason", action="store_true", help="do not ask for a reason with each call")
@@ -53,7 +55,8 @@ def main() -> None:
 
     data = prepare_task_data(args.dataset, seed=args.seed)
     ctx = make_context(data, max_runs=args.budget)
-    settings = load_llm_settings(backend=args.backend, max_new_tokens=args.max_new_tokens)
+    settings = load_llm_settings(backend=args.backend, max_new_tokens=args.max_new_tokens,
+                                 temperature=args.temperature, seed=args.llm_seed)
     settings.think = settings.think or args.think
     if args.model:
         if settings.backend == "ollama":
@@ -62,7 +65,8 @@ def main() -> None:
             settings.transformers.model = args.model
     llm = make_backend(settings)
     model_tag = settings.transformers.model.split("/")[-1] if settings.backend == "transformers" else settings.ollama.model
-    logger = RunLogger(f"{args.dataset}_seed{args.seed}_{model_tag}" + ("_hints" if args.overfit_hints else ""))
+    logger = RunLogger(f"{args.dataset}_seed{args.seed}_{model_tag}"
+                       + (f"_llmseed{args.llm_seed}" if args.llm_seed is not None else "") + ("_hints" if args.overfit_hints else ""))
     git = git_state()  # before the run, so later edits do not change what is recorded
     cfg = LoopConfig(max_steps=args.max_steps, overfit_hints=args.overfit_hints, reason_field=not args.no_reason,
                      defaults_first=not args.no_defaults_first, gap_text=args.gap_text,

@@ -14,7 +14,7 @@ from automl_agent.config import RESULTS
 RUNS_DIR = RESULTS / "runs"
 TABLE_PATH = RESULTS / "experiments.csv"
 
-COLUMNS = ["run", "tag", "valid", "dataset", "llm", "budget", "system_prompt", "overfit_hints", "defaults_first",
+COLUMNS = ["run", "tag", "valid", "dataset", "llm", "llm_temperature", "llm_seed", "budget", "system_prompt", "overfit_hints", "defaults_first",
            "reason_field", "seed", "chosen_model", "chosen_params", "val_score", "test_score",
            "val_tier", "val_points", "val_normalized", "test_tier", "test_points", "test_normalized", "n_models_tried", "tried_ref_best",
            "chose_correct_model", "finished_by", "stop_reason", "steps",
@@ -27,7 +27,8 @@ def manifest_row(run: str, m: dict[str, Any]) -> dict[str, Any]:
     git = m.get("git") or {}
     return {
         "run": run, "tag": m.get("tag"), "valid": m.get("valid"), "dataset": m.get("dataset"),
-        "llm": (m.get("llm") or {}).get("model"), "budget": m.get("budget"),
+        "llm": (m.get("llm") or {}).get("model"), "llm_temperature": (m.get("llm") or {}).get("temperature"),
+        "llm_seed": (m.get("llm") or {}).get("seed"), "budget": m.get("budget"),
         "system_prompt": (m.get("system_prompt") or {}).get("hash"), "overfit_hints": m.get("overfit_hints"),
         "defaults_first": (m.get("loop") or {}).get("defaults_first"), "reason_field": m.get("reason_field"),
         "seed": m.get("seed"), "chosen_model": r.get("chosen_model"),
