@@ -60,6 +60,17 @@ The LLM backend is chosen in `configs/llm.yaml`: by default `backend: ollama` wi
 `qwen3:4b-instruct` (`ollama pull qwen3:4b-instruct`). Qwen2.5-0.5B-Instruct via
 transformers is still available with `--backend transformers`.
 
+## Experiment tracking
+
+Every agent run writes `results/runs/<run>/manifest.json`: the LLM and its settings, the
+budget, the system prompt (hash; full text in `results/prompts/<hash>.txt`), whether
+overfit hints were on, the loop rules (defaults-first, reason field), scoring settings,
+git commit (+ uncommitted-changes flag) and the results (chosen model, val/test scores
+and points). `results/experiments.csv` has one row per run and is rebuilt from the
+manifests; it is tracked in git, the run folders are not. Name an experiment with
+`--tag`, e.g. `python scripts\run_agent.py --dataset sonar --tag no-hints`.
+Runs made before manifests existed were labelled by `scripts\backfill_experiments.py`.
+
 ## Agent tools
 
 `profile_dataset`, `list_models`, `train_model`, `get_history`, `get_budget`, `finish`

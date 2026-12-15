@@ -5,7 +5,8 @@ Usage:
   python scripts/run_agent.py --dataset kin8nm --budget 10 --seed 0 --backend ollama
 
 The dataset name is only used here (harness side); the agent sees anonymous data.
-Logs: results/runs/<time>_<dataset>_seed<k>/ (steps.jsonl, summary.json).
+Logs: results/runs/<time>_<dataset>_seed<k>_<llm>/ (steps.jsonl, summary.json, episode.md, manifest.json).
+Every run is also a row in results/experiments.csv; --tag names the experiment it belongs to.
 """
 import argparse
 import sys
@@ -17,6 +18,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from automl_agent.agent import LoopConfig, RunLogger, run_agent  # noqa: E402
 from automl_agent.data import list_datasets, prepare_task_data  # noqa: E402
 from automl_agent.evaluation.agent_scoring import score_val_and_test  # noqa: E402
+from automl_agent.evaluation.scoring_config import load_scoring_config  # noqa: E402
+from automl_agent.experiments.git_info import git_state  # noqa: E402
+from automl_agent.experiments.manifest import build_manifest, llm_block, loop_block, write_manifest  # noqa: E402
+from automl_agent.experiments.table import build_table  # noqa: E402
+from automl_agent.llm import prompts  # noqa: E402
 from automl_agent.llm import load_llm_settings, make_backend  # noqa: E402
 from automl_agent.reference import load_reference  # noqa: E402
 from automl_agent.tools import make_context  # noqa: E402
@@ -33,6 +39,8 @@ def main() -> None:
                     help="override the model of the chosen backend, e.g. qwen3:4b-instruct or Qwen/Qwen2.5-0.5B-Instruct (default: configs/llm.yaml)")
     ap.add_argument("--think", action="store_true", help="let a thinking model reason before answering (Ollama)")
     ap.add_argument("--max-new-tokens", type=int, default=None)
+    ap.add_argument("--tag", default="default", help="experiment name for results/experiments.csv, e.g. no-hints")
+    ap.add_argument("--notes", default="", help="free text stored in the manifest")
     ap.add_argument("--overfit-hints", action="store_true",
                     help="ablation: give the agent interpreted overfit messages and simplify hints")
     args = ap.parse_args()
@@ -49,7 +57,9 @@ def main() -> None:
     llm = make_backend(settings)
     model_tag = settings.transformers.model.split("/")[-1] if settings.backend == "transformers" else settings.ollama.model
     logger = RunLogger(f"{args.dataset}_seed{args.seed}_{model_tag}" + ("_hints" if args.overfit_hints else ""))
-    result = run_agent(ctx, llm, logger, LoopConfig(max_steps=args.max_steps, overfit_hints=args.overfit_hints))
+    git = git_state()  # before the run, so later edits do not change what is recorded
+    cfg = LoopConfig(max_steps=args.max_steps, overfit_hints=args.overfit_hints)
+    result = run_agent(ctx, llm, logger, cfg)
 
     summary = {"dataset": args.dataset, "seed": args.seed, "budget": args.budget, "llm": model_tag, "overfit_hints": args.overfit_hints,
                "agent": asdict(result)}
@@ -70,7 +80,15 @@ def main() -> None:
     print(f"finished_by={result.finished_by} stop={result.stop_reason} steps={result.steps} "
           f"invalid_replies={result.llm_failures} tools={result.tool_calls} models={result.models_tried} "
           f"time={result.seconds}s")
-    print(f"Log: {logger.summary(summary).parent}")
+    logger.summary(summary)
+    manifest = build_manifest(
+        tag=args.tag, dataset=args.dataset, seed=args.seed, budget=args.budget, llm=llm_block(settings),
+        system_prompt=prompts.system_prompt(args.budget, cfg.overfit_hints), loop=loop_block(cfg),
+        scoring={"val": asdict(load_scoring_config()), "test": asdict(load_scoring_config(split="test"))},
+        git=git, summary=summary, notes=args.notes)
+    write_manifest(logger.dir, manifest)
+    build_table()
+    print(f"Log: {logger.dir}  (tag {args.tag}, prompt {manifest['system_prompt']['hash']})")
 
 
 if __name__ == "__main__":
