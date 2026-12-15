@@ -73,6 +73,7 @@ qwen3:4b-instruct, 4 set. "Model" = denenen farklı model sayısı (7 üzerinden
 | 8 | Rastgele arama (5 seed) | 0.65 | 0.44 | 0.89 | 0.69 | 5.0 | 70% | 55% | 20 |
 | 10 | Ajan, geri bildirimli | 1.00 | 0.78 | 1.04 | 0.88 | 7.0 | 100% | 100% | 12 |
 | 10 | Ajan, geri bildirimsiz | 1.00 | 0.68 | 1.01 | 0.95 | 7.0 | 100% | 75% | 12 |
+| 10 | Rastgele arama (5 seed) | 0.65 | 0.47 | 0.90 | 0.68 | 5.9 | 75% | 50% | 20 |
 | 20 | Ajan, geri bildirimli | 1.00 | 0.78 | 1.04 | 0.88 | 7.0 | 100% | 100% | 4 |
 | 20 | Ajan, geri bildirimsiz | 1.00 | 0.80 | 1.01 | 0.96 | 7.0 | 100% | 100% | 4 |
 | 20 | Rastgele arama (5 seed) | 0.85 | 0.64 | 0.98 | 0.75 | 6.8 | 90% | 70% | 20 |
@@ -127,6 +128,39 @@ Tüm eşleşmeler (12): val normalize farkı +0.032 (gb önde: 4, eşit: 3, gbsi
   sapma, gürültüden çok modelin kararlılığını gösteriyor; daha çok seed büyük ihtimalle sonucu değiştirmez.
 - **Sonuç:** Bu kurulumda (qwen3:4b, bu katalog, bu 4 set) sonuçları görmek ajanın kararlarını anlamlı şekilde
   iyileştirmiyor. Ajanın değeri, veri özetine bakarak hangi modelleri deneyeceğini bilmesinden geliyor.
+
+
+## Grafikler
+
+`python scripts/make_figures.py` ile yeniden üretilir.
+
+**LLM boyutu: 0.5B ve 4B, her ayarda val/test puanı**
+
+![LLM boyutu: 0.5B ve 4B, her ayarda val/test puanı](figures/1_llm_boyutu.png)
+
+**qwen3:4b ayar ablasyonu**
+
+![qwen3:4b ayar ablasyonu](figures/2_ayar_ablasyonu.png)
+
+**Bütçe × yöntem (normalize skor)**
+
+![Bütçe × yöntem (normalize skor)](figures/3_butce_yontem.png)
+
+**Bütçe 10: geri bildirimli − geri bildirimsiz, set bazında eşli fark**
+
+![Bütçe 10: geri bildirimli − geri bildirimsiz, set bazında eşli fark](figures/4_butce10_esli_fark.png)
+
+**Her denemeden sonra o ana kadarki en iyi val skoru (bütçe 20)**
+
+![Her denemeden sonra o ana kadarki en iyi val skoru (bütçe 20)](figures/5_en_iyi_skor_egrisi.png)
+
+**Davranış: eğitim sayısı ve bozuk cevaplar**
+
+![Davranış: eğitim sayısı ve bozuk cevaplar](figures/6_davranis.png)
+
+**Bütçe 10: varsayılanlardan sonraki ayar denemelerinin kazancı**
+
+![Bütçe 10: varsayılanlardan sonraki ayar denemelerinin kazancı](figures/7_ayar_kazanci.png)
 
 
 ## Yorum

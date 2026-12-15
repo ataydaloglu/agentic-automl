@@ -205,6 +205,17 @@ FEEDBACK_READING = """### Yorum
 """
 
 
+FIGURES = [
+    ("1_llm_boyutu.png", "LLM boyutu: 0.5B ve 4B, her ayarda val/test puanı"),
+    ("2_ayar_ablasyonu.png", "qwen3:4b ayar ablasyonu"),
+    ("3_butce_yontem.png", "Bütçe × yöntem (normalize skor)"),
+    ("4_butce10_esli_fark.png", "Bütçe 10: geri bildirimli − geri bildirimsiz, set bazında eşli fark"),
+    ("5_en_iyi_skor_egrisi.png", "Her denemeden sonra o ana kadarki en iyi val skoru (bütçe 20)"),
+    ("6_davranis.png", "Davranış: eğitim sayısı ve bozuk cevaplar"),
+    ("7_ayar_kazanci.png", "Bütçe 10: varsayılanlardan sonraki ayar denemelerinin kazancı"),
+]
+
+
 def main() -> None:
     d = pd.read_csv(TABLE_PATH)
     d = d[d["valid"]].copy()
@@ -250,6 +261,10 @@ def main() -> None:
     lines += ["", LOOP_READING]
     lines += budget_section(d_all)
     lines += feedback_section(d_all)
+    lines += ["", "## Grafikler", "", "`python scripts/make_figures.py` ile yeniden üretilir.", ""]
+    for f, cap in FIGURES:
+        if (ROOT / "results" / "figures" / f).exists():
+            lines += [f"**{cap}**", "", f"![{cap}](figures/{f})", ""]
     lines += ["", READING]
     OUT.write_text("\n".join(lines), encoding="utf-8")
     print(f"wrote {OUT}")

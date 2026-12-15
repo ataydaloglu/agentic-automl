@@ -20,4 +20,4 @@ ollama==0.6.5
 
 # not used yet: install when the baselines / plots are built
 # optuna
-# matplotlib
+matplotlib  # figures (scripts/make_figures.py)
