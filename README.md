@@ -69,6 +69,14 @@ standardized. `tests/test_no_leak.py` checks every tool output for the dataset n
 original column names and class labels. Invalid requests, training errors and cache
 hits do not use budget. `finish` scores the chosen run once on the held-out test split.
 
-Status (2026-12-15): datasets, reference results, model catalog, validation,
-scoring, LLM backends and agent tools work. Not built yet: the agent loop and
-prompts, baselines (random search, Optuna), experiment runner and plots.
+## Running the agent
+
+```
+python scripts\run_agent.py --dataset sonar --budget 20
+```
+Prints the final run, its test score and its score against the reference; every
+step is logged under `results\runs\`.
+
+Status (2026-12-15): the whole pipeline runs end to end. With Qwen2.5-0.5B-Instruct
+the agent is weak (few real trainings, repeated configs, mixed-up params).
+Not built yet: baselines (random search, Optuna), experiment runner and plots.
