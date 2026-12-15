@@ -9,8 +9,9 @@ Safety limits for a small model:
 - max_consecutive_repeats stops the run if it keeps asking for configs it already tried
 - only the first tool call of a reply is executed
 - every call may carry a one-sentence "reason"; it is logged and removed before the tool runs
-- an "Overfit check" line compares the latest run's train-val gap with the same model's
-  previous run (or with other models) instead of a fixed threshold (agent/overfit.py)
+- the agent sees raw results only (val, train, gap) and judges overfitting itself; with
+  overfit_hints=True (ablation) it also gets an "Overfit check" line (agent/overfit.py) and
+  per-model "simplify" hints
 - defaults_first: a model's first run always uses its default params (the agent's params are
   dropped and it is told so), so a bad first guess cannot rule out a good model
 When the loop ends without finish, the best run is finished automatically.
@@ -44,6 +45,7 @@ class LoopConfig:
     repeat_temperature: float = 0.9       # after a repeat / failure, sample more freely for one turn
     agent_tools: tuple[str, ...] = ("train_model", "finish")  # profile and catalog are in the intro
     defaults_first: bool = True           # first run of every model uses its default params
+    overfit_hints: bool = False           # ablation: interpretive overfit messages + simplify hints
 
 
 @dataclass
@@ -60,9 +62,9 @@ class AgentResult:
     seconds: float = 0.0
 
 
-def _intro(ctx: ToolContext) -> str:
+def _intro(ctx: ToolContext, overfit_hints: bool = False) -> str:
     return prompts.intro_message(call_tool(ctx, "profile_dataset"), call_tool(ctx, "list_models"),
-                                 ctx.budget.max_runs)
+                                 ctx.budget.max_runs, overfit_hints)
 
 
 def _rows(ctx: ToolContext) -> list[dict[str, Any]]:
@@ -77,20 +79,21 @@ def _rows(ctx: ToolContext) -> list[dict[str, Any]]:
     return rows
 
 
-def _note(ctx: ToolContext, model_order: list[str]) -> str:
+def _note(ctx: ToolContext, model_order: list[str], overfit_hints: bool = False) -> str:
     done = {r.model for r in ctx.history.successful()}
     best = ctx.history.best()
     best_d = {"run_id": best.run_id, "model": best.model, "val": best.val_score} if best else None
     rows = _rows(ctx)
     return prompts.state_note(rows, ctx.budget.remaining, [m for m in model_order if m not in done], best_d,
-                              overfit_note(rows))
+                              overfit_note(rows) if overfit_hints else None)
 
 
 def run_agent(ctx: ToolContext, llm: LLMBackend, logger: RunLogger | None = None,
               cfg: LoopConfig | None = None) -> AgentResult:
     cfg = cfg or LoopConfig()
     max_steps = cfg.max_steps or 3 * ctx.budget.max_runs
-    state = ConversationState(prompts.SYSTEM_PROMPT.format(budget=ctx.budget.max_runs), _intro(ctx), cfg.window)
+    state = ConversationState(prompts.system_prompt(ctx.budget.max_runs, cfg.overfit_hints),
+                              _intro(ctx, cfg.overfit_hints), cfg.window)
     schemas = [s for s in schemas_for(ctx) if s["function"]["name"] in cfg.agent_tools]
     # untried models are listed in a seeded random order, so list position does not always favour the same model
     model_order = model_names(ctx.task)
@@ -105,7 +108,7 @@ def run_agent(ctx: ToolContext, llm: LLMBackend, logger: RunLogger | None = None
             stop_reason = "agent_finished"
             break
         steps += 1
-        note = _note(ctx, model_order)
+        note = _note(ctx, model_order, cfg.overfit_hints)
         temperature = cfg.repeat_temperature if state.pending_feedback else None
         reply: LLMReply = llm.chat(state.build(note), schemas, temperature=temperature)
         state.pending_feedback = None

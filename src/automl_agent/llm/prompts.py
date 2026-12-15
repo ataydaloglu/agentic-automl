@@ -18,18 +18,26 @@ Each step, decide: try a NEW model, or TUNE the best model (change one or two pa
 The first run of every model always uses its default settings (params are ignored). \
 So to try a new model, call train_model with the model name and empty params.
 First try several different models. Then tune the best one. If tuning stops helping, try the next best model.
-gap = train score - val score. Tree models often have train 1.0, so a big gap alone is normal.
+gap = train score - val score. A large gap between train and validation scores can indicate overfitting.
+{hints}When no runs are left, call finish."""
+
+# Only with LoopConfig.overfit_hints (ablation; default off: the agent reads the raw numbers itself)
+HINTS_RULES = """Tree models often have train 1.0, so a big gap alone is normal.
 Watch the "Overfit check" line: if the gap grew and val fell, make that model simpler (see "simplify").
-When no runs are left, call finish."""
+"""
 
 
-def catalog_text(catalog: dict[str, Any]) -> str:
-    """One line per model: name: param [values] (default d); ..."""
+def system_prompt(budget: int, overfit_hints: bool = False) -> str:
+    return SYSTEM_PROMPT.format(budget=budget, hints=HINTS_RULES if overfit_hints else "")
+
+
+def catalog_text(catalog: dict[str, Any], overfit_hints: bool = False) -> str:
+    """One line per model: name: param [values] (default d); ... (+ simplify hint in the ablation)"""
     lines = []
     for name, m in catalog["models"].items():
         params = "; ".join(f"{p} {json.dumps(s['values'])} (default {json.dumps(s['default'])})"
                            for p, s in m["params"].items())
-        lines.append(f"- {name}: {params}. simplify: {simplify_hint(name)}")
+        lines.append(f"- {name}: {params}" + (f". simplify: {simplify_hint(name)}" if overfit_hints else ""))
     return "\n".join(lines)
 
 
@@ -45,11 +53,12 @@ def profile_text(p: dict[str, Any]) -> str:
             f"max abs correlation with target {corr.get('max', 'n/a')}.")
 
 
-def intro_message(profile: dict[str, Any], catalog: dict[str, Any], budget: int) -> str:
+def intro_message(profile: dict[str, Any], catalog: dict[str, Any], budget: int,
+                  overfit_hints: bool = False) -> str:
     return (f"Task: {profile['profile']['task']}. Metric: {profile['metric']} (higher is better). "
             f"Budget: {budget} training runs.\n"
             f"Data: {profile_text(profile['profile'])}\n"
-            f"Models and allowed param values:\n{catalog_text(catalog)}\n"
+            f"Models and allowed param values:\n{catalog_text(catalog, overfit_hints)}\n"
             'Tool call format: {"name": "train_model", "arguments": {"model": "<model>", "params": {<param>: <value>}, '
             '"reason": "<one sentence>"}}')
 

@@ -92,3 +92,17 @@ def test_defaults_first_can_be_turned_off(data):
     ctx = make_context(data, max_runs=5)
     run_agent(ctx, llm, cfg=LoopConfig(defaults_first=False))
     assert ctx.history.runs[0].params["n_neighbors"] == 41
+
+
+def test_no_overfit_hints_by_default(data):
+    llm = ScriptedLLM([call("train_model", model="knn"), call("train_model", model="svm"), call("finish")])
+    run_agent(make_context(data, max_runs=5), llm)
+    text = json.dumps(llm.seen)
+    assert "Overfit check" not in text and "simplify:" not in text
+    assert "can indicate overfitting" in llm.seen[0][0]["content"]
+
+
+def test_overfit_hints_ablation_flag(data):
+    llm = ScriptedLLM([call("train_model", model="knn"), call("finish")])
+    run_agent(make_context(data, max_runs=5), llm, cfg=LoopConfig(overfit_hints=True))
+    assert "simplify:" in llm.seen[0][1]["content"] and "Overfit check" in llm.seen[0][0]["content"]

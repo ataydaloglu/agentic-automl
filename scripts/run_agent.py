@@ -33,6 +33,8 @@ def main() -> None:
                     help="override the model of the chosen backend, e.g. qwen3:4b-instruct or Qwen/Qwen2.5-0.5B-Instruct (default: configs/llm.yaml)")
     ap.add_argument("--think", action="store_true", help="let a thinking model reason before answering (Ollama)")
     ap.add_argument("--max-new-tokens", type=int, default=None)
+    ap.add_argument("--overfit-hints", action="store_true",
+                    help="ablation: give the agent interpreted overfit messages and simplify hints")
     args = ap.parse_args()
 
     data = prepare_task_data(args.dataset, seed=args.seed)
@@ -46,10 +48,10 @@ def main() -> None:
             settings.transformers.model = args.model
     llm = make_backend(settings)
     model_tag = settings.transformers.model.split("/")[-1] if settings.backend == "transformers" else settings.ollama.model
-    logger = RunLogger(f"{args.dataset}_seed{args.seed}_{model_tag}")
-    result = run_agent(ctx, llm, logger, LoopConfig(max_steps=args.max_steps))
+    logger = RunLogger(f"{args.dataset}_seed{args.seed}_{model_tag}" + ("_hints" if args.overfit_hints else ""))
+    result = run_agent(ctx, llm, logger, LoopConfig(max_steps=args.max_steps, overfit_hints=args.overfit_hints))
 
-    summary = {"dataset": args.dataset, "seed": args.seed, "budget": args.budget, "llm": model_tag,
+    summary = {"dataset": args.dataset, "seed": args.seed, "budget": args.budget, "llm": model_tag, "overfit_hints": args.overfit_hints,
                "agent": asdict(result)}
     if result.final:
         ref = load_reference()
