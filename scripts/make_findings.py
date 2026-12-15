@@ -189,6 +189,23 @@ def feedback_section(d: pd.DataFrame) -> list[str]:
     return lines + ["", FEEDBACK_READING]
 
 
+MAIN_CONCLUSIONS = """## Ana çıkarımlar
+
+- **Döngü özellikle düşük bütçede değerli.** 3 hakla ajan döngüsü testte rastgele aramayı açıkça geçiyor
+  (normalize 0.93'e 0.70). Zero-shot'ı da geçiyor: aynı prompt'la tek cevap 0.12, "tek hakkın var" prompt'uyla
+  0.66.
+- **Bütçe arttıkça yöntemler birbirine yaklaşıyor,** çünkü bu setlerde iyi bir sonuç bulmak kolaylaşıyor. Ama
+  rastgele arama 20 hakta bile kapanmayan bir farkla geride: test puanı ajan 0.78-0.80, rastgele 0.64 (normalize
+  0.88-0.96'ya 0.75).
+- **Doyan şey geri bildirim.** Bütçe 7 modelin varsayılanlarını denemeye yetince (8 ve üstü), sonuçları gören ve
+  görmeden plan yapan ajan aynı yere varıyor. Sebebi, varsayılanlardan sonra ayar yapmanın kazandırdığı payın en
+  fazla 0.014 olması (grafik 7).
+- **Model boyutu önemli:** 0.5B model ajan olarak çalışamıyor (1-3 eğitimden sonra bozuk cevaplar), 4B çalışıyor.
+- **"Önce varsayılan" kuralı en etkili tek ayar;** zor ortam pilotunda kural kapalıyken geri bildirim bunu telafi
+  edemedi.
+"""
+
+
 SMALL = [("small-agent", "Ajan (aynı prompt)"), ("one-shot", "Ajan, \"tek hakkın var\" prompt'u (adil zero-shot)"),
          ("small-random", "Rastgele arama")]
 
@@ -360,7 +377,7 @@ def main() -> None:
 
     lines = ["# Bulgular: ayarlar değişince val ve test puanı nasıl değişiyor?", "",
              "Bu dosya `scripts/make_findings.py` ile `results/experiments.csv` tablosundan üretiliyor.",
-             "Puanlar 4 setin ortalaması, 1.0 en iyi.", "",
+             "Puanlar 4 setin ortalaması, 1.0 en iyi.", "", MAIN_CONCLUSIONS, "",
              "## Puanlar (val / test)", "",
              "| Ayar | Prompt | 0.5B | qwen3:4b-instruct |", "|---|---|---|---|"]
     for label, small, big in SETTINGS:
