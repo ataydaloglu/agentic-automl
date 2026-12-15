@@ -1,0 +1,11 @@
+dataset,task,metric,rows,features,best_model,best,worst_model,worst,spread
+phoneme,classification,f1_macro,5404,5,extra_trees,0.8957,logistic_regression,0.6766,0.219
+magic_telescope,classification,f1_macro,5000,10,hist_gradient_boosting,0.8482,logistic_regression,0.759,0.0892
+steel_plates_fault,classification,f1_macro,1941,27,hist_gradient_boosting,0.8149,logistic_regression,0.7131,0.1018
+sonar,classification,f1_macro,208,60,extra_trees,0.8681,logistic_regression,0.7283,0.1398
+wall_robot_navigation,classification,f1_macro,5456,24,hist_gradient_boosting,0.9973,logistic_regression,0.6593,0.338
+airfoil_self_noise,regression,r2,1503,5,extra_trees,0.9532,ridge,0.5092,0.4439
+concrete_strength,regression,r2,1030,8,xgboost,0.9298,ridge,0.6049,0.3249
+california_housing,regression,r2,2000,8,hist_gradient_boosting,0.7988,svm,-0.0614,0.8601
+yacht_hydrodynamics,regression,r2,308,6,xgboost,0.9965,svm,0.3064,0.6901
+kin8nm,regression,r2,3000,8,svm,0.8701,ridge,0.4226,0.4475

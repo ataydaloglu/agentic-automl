@@ -2,7 +2,7 @@
 import pytest
 
 from automl_agent.models import CATALOG, build_estimator, default_model, model_names, space
-from automl_agent.tools.list_models import list_models
+from automl_agent.tools.list_models import catalog_for_task
 
 CASES = [(t, m) for t in CATALOG for m in model_names(t)]
 
@@ -33,6 +33,6 @@ def test_every_value_builds(task, model):
 
 
 def test_list_models_has_all():
-    out = list_models("regression")
-    assert set(out["models"]) == set(model_names("regression"))
-    assert "error" in list_models("clustering")
+    out = catalog_for_task("regression")
+    assert out["status"] == "ok" and set(out["models"]) == set(model_names("regression"))
+    assert catalog_for_task("clustering")["status"] == "error"

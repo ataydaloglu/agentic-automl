@@ -59,6 +59,16 @@ python scripts\benchmark_datasets.py      # only to regenerate results\reference
 The LLM backend is chosen in `configs/llm.yaml` (`backend: transformers`, model
 `Qwen/Qwen2.5-0.5B-Instruct`). The Ollama backend is kept but not used for now.
 
+## Agent tools
+
+`profile_dataset`, `list_models`, `train_model`, `get_history`, `get_budget`, `finish`
+(schemas in `tools/schemas.py`, dispatch with `tools.dispatch(ctx, name, args)`).
+The agent never sees which dataset it works on: columns are shuffled and renamed
+f0..fN, the target is "target", classes are integers, a regression target is
+standardized. `tests/test_no_leak.py` checks every tool output for the dataset name,
+original column names and class labels. Invalid requests, training errors and cache
+hits do not use budget. `finish` scores the chosen run once on the held-out test split.
+
 Status (2026-12-15): datasets, reference results, model catalog, validation,
-scoring and the LLM backends work. Not built yet: the train tool, the agent
-loop, baselines (random search, Optuna), experiment runner and plots.
+scoring, LLM backends and agent tools work. Not built yet: the agent loop and
+prompts, baselines (random search, Optuna), experiment runner and plots.
