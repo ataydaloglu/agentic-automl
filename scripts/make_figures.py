@@ -39,6 +39,8 @@ plt.rcParams.update({"figure.dpi": 150, "font.size": 10, "axes.spines.top": Fals
 def load() -> pd.DataFrame:
     d = pd.read_csv(TABLE_PATH)
     d = d[d["valid"]].copy()
+    d["search_space"] = d.get("search_space", "default")
+    d["search_space"] = d["search_space"].fillna("default")
     rs = d["run"].str.extract(r"_random(\d+)$")[0].astype(float)
     d["rep"] = rs.fillna(d["llm_seed"]).fillna(0).astype(int)  # repetition: search seed or LLM seed
     return d
@@ -97,7 +99,7 @@ def fig_ablation(d20):
 
 
 def fig_budget(d):
-    d = d[d["tag"].isin([t for t, _, _ in METHODS])]
+    d = d[d["tag"].isin([t for t, _, _ in METHODS]) & (d["search_space"] == "default")]
     fig, axes = plt.subplots(1, 2, figsize=(11, 4), sharey=True)
     for ax, split in zip(axes, ("val", "test")):
         for tag, label, color in METHODS:
@@ -216,10 +218,37 @@ def fig_tuning(d):
     save(fig, "7_ayar_kazanci.png")
 
 
+def fig_hard(d):
+    tags = [("hard-feedback", "Ajan, geri bildirimli", "#2563eb"), ("hard-no-feedback", "Ajan, geri bildirimsiz", "#f59e0b"),
+            ("hard-random", "Rastgele arama", "#6b7280")]
+    x = d[d["tag"].isin([t for t, _, _ in tags])]
+    if x.empty:
+        return
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4), sharey=True)
+    for ax, split in zip(axes, ("val", "test")):
+        for j, (tag, label, color) in enumerate(tags):
+            for i, ds in enumerate(DATASETS):
+                v = x[(x["tag"] == tag) & (x["dataset"] == ds)][f"{split}_normalized"].values
+                if not len(v):
+                    continue
+                pos = i + (j - 1) * 0.26
+                ax.bar(pos, v.mean(), 0.24, color=color, label=label if i == 0 else None)
+                ax.scatter(np.full(len(v), pos), v, color="black", s=8, zorder=3)
+        ax.axhline(1, color="black", lw=0.8, ls="--")
+        ax.set_xticks(range(4), [DS_LABEL[s] for s in DATASETS])
+        ax.set_title(f"{split.capitalize()}, normalize skor")
+    axes[0].set_ylabel("1 = referansın en iyi varsayılanı (noktalar = seed)")
+    axes[0].legend(loc="lower left", fontsize=8)
+    lo = np.nanmin(x[["val_normalized", "test_normalized"]].values)
+    axes[0].set_ylim(max(0, lo - 0.05), None)
+    fig.suptitle("Zor ortam pilotu: geniş ayar aralığı, \"önce varsayılan\" kapalı, bütçe 10")
+    save(fig, "8_zor_ortam.png")
+
+
 def main() -> None:
     FIG.mkdir(parents=True, exist_ok=True)
     d = load()
-    d20 = d[(d["budget"] == 20) & d["llm_seed"].isna()]
+    d20 = d[(d["budget"] == 20) & d["llm_seed"].isna() & (d["search_space"] == "default")]
     fig_llm_size(d20)
     fig_ablation(d20)
     fig_budget(d)
@@ -227,6 +256,7 @@ def main() -> None:
     fig_curves(d)
     fig_behavior(d20)
     fig_tuning(d)
+    fig_hard(d)
 
 
 if __name__ == "__main__":

@@ -130,6 +130,48 @@ Tüm eşleşmeler (12): val normalize farkı +0.032 (gb önde: 4, eşit: 3, gbsi
   iyileştirmiyor. Ajanın değeri, veri özetine bakarak hangi modelleri deneyeceğini bilmesinden geliyor.
 
 
+## Zor ortam pilotu: geniş ayar aralığı, "önce varsayılan" kapalı
+
+qwen3:4b-instruct, bütçe 10, ayar seçeneklerine uç/kötü değerler eklendi (`--search-space wide`), ajan ilk denemeden itibaren ayarları kendi seçiyor. Ajanlar: sıcaklık 0.7, 2 LLM seed'i; rastgele arama: aynı geniş katalog, 5 seed. Ham skorlar (tavansız).
+
+| Set | Yöntem | Val | Test | Ortalama deneme val'i | Denenen model | Koşu |
+|---|---|---|---|---|---|---|
+| concrete_strength | Ajan, geri bildirimli | 0.9100 | 0.9339 | 0.7939 | 7.0 | 2 |
+| concrete_strength | Ajan, geri bildirimsiz | 0.9155 | 0.9420 | 0.7290 | 7.0 | 2 |
+| concrete_strength | Rastgele arama | 0.8986 | 0.9175 | 0.5672 | 5.4 | 5 |
+| kin8nm | Ajan, geri bildirimli | 0.7057 | 0.7520 | 0.5875 | 7.0 | 2 |
+| kin8nm | Ajan, geri bildirimsiz | 0.7039 | 0.7475 | 0.5508 | 7.0 | 2 |
+| kin8nm | Rastgele arama | 0.7068 | 0.7304 | 0.3991 | 5.4 | 5 |
+| phoneme | Ajan, geri bildirimli | 0.8752 | 0.8929 | 0.8214 | 7.0 | 2 |
+| phoneme | Ajan, geri bildirimsiz | 0.8736 | 0.8853 | 0.8132 | 7.0 | 2 |
+| phoneme | Rastgele arama | 0.8657 | 0.8816 | 0.6864 | 5.0 | 5 |
+| sonar | Ajan, geri bildirimli | 0.8326 | 0.7614 | 0.7962 | 7.0 | 2 |
+| sonar | Ajan, geri bildirimsiz | 0.8474 | 0.7730 | 0.7951 | 7.0 | 2 |
+| sonar | Rastgele arama | 0.8408 | 0.7497 | 0.6351 | 5.0 | 5 |
+
+Eşli fark, geri bildirimli − geri bildirimsiz (8 eşleşme): val -0.0042 (gb önde 4, eşit 0, gbsiz önde 4); test -0.0019 (gb önde 4, eşit 1, gbsiz önde 3); ortalama deneme val'i +0.0277.
+
+Normalize skor ortalaması (1 = referansın en iyi varsayılanı): Ajan, geri bildirimli val 0.884 / test 0.766; Ajan, geri bildirimsiz val 0.921 / test 0.783; Rastgele arama val 0.884 / test 0.709.
+
+### Yorum
+
+- **Zor ortamda da geri bildirim üstünlük sağlamadı.** 8 eşleşmenin 4'ünde geri bildirimli, 4'ünde geri bildirimsiz
+  ajan val'de önde; ortalama fark sıfıra yakın (val −0.004, test −0.002).
+- **Geri bildirimli ajanın tek tek seçimleri biraz daha iyi** (denemelerin ortalama val'i +0.028), yani sonuçlara
+  bakıp kötü ayarlardan uzaklaşıyor. Ama en iyi sonuç, ki seçilen bu, ikisinde de aynı düzeyde kalıyor.
+- **Geri bildirim yanlış ders de çıkarttırabiliyor.** Kin8nm'de geri bildirimli ajan SVM'i kötü bir ayarla
+  (gamma 0.001) denedi, 0.43 aldı ve SVM'e bir daha dönmedi. Oysa SVM varsayılan ayarla 0.845 veriyor ve en iyi
+  model. Her iki ajan da 0.70'te kaldı. Tek bir kötü denemeyi "bu model kötü" diye okuyor.
+- **Geri bildirimli ajan bazen tekrara düşüyor:** 8 koşunun 4'ünde aynı ayarları tekrar istedi ve 1-2 hakkı
+  boşa gitti (stuck_repeating / max_steps). Geri bildirimsiz ajan her zaman 10 hakkın hepsini kullandı.
+- **"Önce varsayılan" kuralı geri bildirimden daha değerli.** Kural açıkken iki ajan da referansa ulaşıyordu
+  (normalize ≈ 1.0); kural kapalı ve geniş aralıkta ikisi de 0.88-0.92'de kaldı. Rastgele arama val'de geri
+  bildirimli ajanla aynı (0.884), testte geride (0.709).
+- **Sonuç:** 4B model sonuçları okuyor ve tepki veriyor, ama bu tepkiler en iyi sonucu iyileştirmiyor. Bu
+  modelin değeri, sonuçlardan öğrenmesinden çok, iyi başlangıç ayarlarını ve hangi modelleri deneyeceğini
+  bilmesinden geliyor. Pilot küçük (4 set, 2 seed); uzun çalıştırma bu sonucu daha sağlam hale getirir.
+
+
 ## Grafikler
 
 `python scripts/make_figures.py` ile yeniden üretilir.
@@ -161,6 +203,10 @@ Tüm eşleşmeler (12): val normalize farkı +0.032 (gb önde: 4, eşit: 3, gbsi
 **Bütçe 10: varsayılanlardan sonraki ayar denemelerinin kazancı**
 
 ![Bütçe 10: varsayılanlardan sonraki ayar denemelerinin kazancı](figures/7_ayar_kazanci.png)
+
+**Zor ortam pilotu: geniş ayar aralığı, önce-varsayılan kapalı, bütçe 10**
+
+![Zor ortam pilotu: geniş ayar aralığı, önce-varsayılan kapalı, bütçe 10](figures/8_zor_ortam.png)
 
 
 ## Yorum

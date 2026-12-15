@@ -189,6 +189,74 @@ def feedback_section(d: pd.DataFrame) -> list[str]:
     return lines + ["", FEEDBACK_READING]
 
 
+HARD = [("hard-feedback", "Ajan, geri bildirimli"), ("hard-no-feedback", "Ajan, geri bildirimsiz"),
+        ("hard-random", "Rastgele arama")]
+
+
+def _mean_try(run: str) -> float:
+    """Mean val score of the run's trainings: how good the chosen configs were on average."""
+    vals = [r["val_score"] for line in (RUNS / run / "steps.jsonl").read_text(encoding="utf-8").splitlines()
+            if (r := json.loads(line).get("result") or {}).get("budget_used")]
+    return sum(vals) / len(vals) if vals else float("nan")
+
+
+def hard_section(d: pd.DataFrame) -> list[str]:
+    """Pilot: wide search space, defaults-first off, budget 10. Feedback vs no-feedback (paired) and random."""
+    d = d[d["tag"].isin([t for t, _ in HARD])].copy()
+    if d.empty:
+        return []
+    d["mean_try"] = d["run"].map(_mean_try)
+    lines = ["", "## Zor ortam pilotu: geniş ayar aralığı, \"önce varsayılan\" kapalı", "",
+             "qwen3:4b-instruct, bütçe 10, ayar seçeneklerine uç/kötü değerler eklendi (`--search-space wide`), "
+             "ajan ilk denemeden itibaren ayarları kendi seçiyor. Ajanlar: sıcaklık 0.7, 2 LLM seed'i; rastgele "
+             "arama: aynı geniş katalog, 5 seed. Ham skorlar (tavansız).", "",
+             "| Set | Yöntem | Val | Test | Ortalama deneme val'i | Denenen model | Koşu |", "|---|---|---|---|---|---|---|"]
+    g = d.groupby(["dataset", "tag"]).agg(val=("val_score", "mean"), test=("test_score", "mean"),
+                                          tr=("mean_try", "mean"), m=("n_models_tried", "mean"), n=("run", "count"))
+    for ds in sorted(d["dataset"].unique()):
+        for tag, label in HARD:
+            if (ds, tag) in g.index:
+                r = g.loc[(ds, tag)]
+                lines.append(f"| {ds} | {label} | {r.val:.4f} | {r.test:.4f} | {r.tr:.4f} | {r.m:.1f} | {int(r.n)} |")
+    a = d[d["tag"].isin(["hard-feedback", "hard-no-feedback"])]
+    p = a.pivot_table(index=["dataset", "llm_seed"], columns="tag",
+                      values=["val_score", "test_score", "val_normalized", "test_normalized", "mean_try"]).dropna()
+    if len(p):
+        diff = pd.DataFrame({k: p[(k, "hard-feedback")] - p[(k, "hard-no-feedback")]
+                             for k in ("val_score", "test_score", "val_normalized", "test_normalized", "mean_try")})
+        lines += ["", f"Eşli fark, geri bildirimli − geri bildirimsiz ({len(diff)} eşleşme): "
+                  f"val {diff['val_score'].mean():+.4f} (gb önde {(diff['val_score'] > 0).sum()}, "
+                  f"eşit {(diff['val_score'] == 0).sum()}, gbsiz önde {(diff['val_score'] < 0).sum()}); "
+                  f"test {diff['test_score'].mean():+.4f} (gb önde {(diff['test_score'] > 0).sum()}, "
+                  f"eşit {(diff['test_score'] == 0).sum()}, gbsiz önde {(diff['test_score'] < 0).sum()}); "
+                  f"ortalama deneme val'i {diff['mean_try'].mean():+.4f}."]
+    gm = d.groupby("tag")[["val_normalized", "test_normalized"]].mean()
+    lines += ["", "Normalize skor ortalaması (1 = referansın en iyi varsayılanı): "
+              + "; ".join(f"{label} val {gm.loc[t, 'val_normalized']:.3f} / test {gm.loc[t, 'test_normalized']:.3f}"
+                          for t, label in HARD if t in gm.index) + "."]
+    return lines + ["", HARD_READING]
+
+
+HARD_READING = """### Yorum
+
+- **Zor ortamda da geri bildirim üstünlük sağlamadı.** 8 eşleşmenin 4'ünde geri bildirimli, 4'ünde geri bildirimsiz
+  ajan val'de önde; ortalama fark sıfıra yakın (val −0.004, test −0.002).
+- **Geri bildirimli ajanın tek tek seçimleri biraz daha iyi** (denemelerin ortalama val'i +0.028), yani sonuçlara
+  bakıp kötü ayarlardan uzaklaşıyor. Ama en iyi sonuç, ki seçilen bu, ikisinde de aynı düzeyde kalıyor.
+- **Geri bildirim yanlış ders de çıkarttırabiliyor.** Kin8nm'de geri bildirimli ajan SVM'i kötü bir ayarla
+  (gamma 0.001) denedi, 0.43 aldı ve SVM'e bir daha dönmedi. Oysa SVM varsayılan ayarla 0.845 veriyor ve en iyi
+  model. Her iki ajan da 0.70'te kaldı. Tek bir kötü denemeyi "bu model kötü" diye okuyor.
+- **Geri bildirimli ajan bazen tekrara düşüyor:** 8 koşunun 4'ünde aynı ayarları tekrar istedi ve 1-2 hakkı
+  boşa gitti (stuck_repeating / max_steps). Geri bildirimsiz ajan her zaman 10 hakkın hepsini kullandı.
+- **"Önce varsayılan" kuralı geri bildirimden daha değerli.** Kural açıkken iki ajan da referansa ulaşıyordu
+  (normalize ≈ 1.0); kural kapalı ve geniş aralıkta ikisi de 0.88-0.92'de kaldı. Rastgele arama val'de geri
+  bildirimli ajanla aynı (0.884), testte geride (0.709).
+- **Sonuç:** 4B model sonuçları okuyor ve tepki veriyor, ama bu tepkiler en iyi sonucu iyileştirmiyor. Bu
+  modelin değeri, sonuçlardan öğrenmesinden çok, iyi başlangıç ayarlarını ve hangi modelleri deneyeceğini
+  bilmesinden geliyor. Pilot küçük (4 set, 2 seed); uzun çalıştırma bu sonucu daha sağlam hale getirir.
+"""
+
+
 FEEDBACK_READING = """### Yorum
 
 - **Geri bildirimin ölçülebilir bir etkisi yok.** 12 eşleşmenin 4'ünde geri bildirimli ajan, 5'inde
@@ -213,6 +281,7 @@ FIGURES = [
     ("5_en_iyi_skor_egrisi.png", "Her denemeden sonra o ana kadarki en iyi val skoru (bütçe 20)"),
     ("6_davranis.png", "Davranış: eğitim sayısı ve bozuk cevaplar"),
     ("7_ayar_kazanci.png", "Bütçe 10: varsayılanlardan sonraki ayar denemelerinin kazancı"),
+    ("8_zor_ortam.png", "Zor ortam pilotu: geniş ayar aralığı, önce-varsayılan kapalı, bütçe 10"),
 ]
 
 
@@ -221,7 +290,7 @@ def main() -> None:
     d = d[d["valid"]].copy()
     d["trainings"] = d["run"].map(_trainings)
     d_all = d
-    d = d[d["budget"] == 20]  # the settings and loop sections compare budget-20 runs
+    d = d[(d["budget"] == 20) & (d["search_space"] == "default")]  # settings/loop sections: budget-20 runs
     g = d.groupby("tag").agg(prompt=("system_prompt", "first"), n=("run", "count"), val=("val_points", "mean"),
                              test=("test_points", "mean"), trainings=("trainings", "mean"),
                              invalid=("invalid_replies", "mean"))
@@ -261,6 +330,7 @@ def main() -> None:
     lines += ["", LOOP_READING]
     lines += budget_section(d_all)
     lines += feedback_section(d_all)
+    lines += hard_section(d_all)
     lines += ["", "## Grafikler", "", "`python scripts/make_figures.py` ile yeniden üretilir.", ""]
     for f, cap in FIGURES:
         if (ROOT / "results" / "figures" / f).exists():
