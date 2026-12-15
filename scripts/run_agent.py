@@ -16,13 +16,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from automl_agent.agent import LoopConfig, RunLogger, run_agent  # noqa: E402
+from automl_agent.agent.loop import system_prompt_for  # noqa: E402
 from automl_agent.data import list_datasets, prepare_task_data  # noqa: E402
 from automl_agent.evaluation.agent_scoring import score_val_and_test  # noqa: E402
 from automl_agent.evaluation.scoring_config import load_scoring_config  # noqa: E402
 from automl_agent.experiments.git_info import git_state  # noqa: E402
 from automl_agent.experiments.manifest import build_manifest, llm_block, loop_block, write_manifest  # noqa: E402
 from automl_agent.experiments.table import build_table  # noqa: E402
-from automl_agent.llm import prompts  # noqa: E402
 from automl_agent.llm import load_llm_settings, make_backend  # noqa: E402
 from automl_agent.reference import load_reference  # noqa: E402
 from automl_agent.tools import make_context  # noqa: E402
@@ -45,6 +45,8 @@ def main() -> None:
     ap.add_argument("--no-defaults-first", action="store_true", help="let the agent choose params on a first run")
     ap.add_argument("--gap-text", choices=["fixed_rule", "hints", "neutral"], default=None,
                     help="gap line of the system prompt (default: hints with --overfit-hints, else neutral)")
+    ap.add_argument("--no-feedback", action="store_true",
+                    help="experiment: the agent never sees scores; best config by val is picked at the end")
     ap.add_argument("--overfit-hints", action="store_true",
                     help="ablation: give the agent interpreted overfit messages and simplify hints")
     args = ap.parse_args()
@@ -63,7 +65,8 @@ def main() -> None:
     logger = RunLogger(f"{args.dataset}_seed{args.seed}_{model_tag}" + ("_hints" if args.overfit_hints else ""))
     git = git_state()  # before the run, so later edits do not change what is recorded
     cfg = LoopConfig(max_steps=args.max_steps, overfit_hints=args.overfit_hints, reason_field=not args.no_reason,
-                     defaults_first=not args.no_defaults_first, gap_text=args.gap_text)
+                     defaults_first=not args.no_defaults_first, gap_text=args.gap_text,
+                     feedback=not args.no_feedback)
     result = run_agent(ctx, llm, logger, cfg)
 
     summary = {"dataset": args.dataset, "seed": args.seed, "budget": args.budget, "llm": model_tag, "overfit_hints": args.overfit_hints,
@@ -88,8 +91,7 @@ def main() -> None:
     logger.summary(summary)
     manifest = build_manifest(
         tag=args.tag, dataset=args.dataset, seed=args.seed, budget=args.budget, llm=llm_block(settings),
-        system_prompt=prompts.system_prompt(args.budget, cfg.overfit_hints, cfg.reason_field, cfg.defaults_first,
-                                            cfg.gap_text), loop=loop_block(cfg),
+        system_prompt=system_prompt_for(cfg, args.budget), loop=loop_block(cfg),
         scoring={"val": asdict(load_scoring_config()), "test": asdict(load_scoring_config(split="test"))},
         git=git, summary=summary, notes=args.notes)
     write_manifest(logger.dir, manifest)

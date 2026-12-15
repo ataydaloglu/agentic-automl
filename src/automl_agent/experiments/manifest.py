@@ -56,7 +56,8 @@ def build_manifest(*, tag: str, dataset: str, seed: int, budget: int, llm: dict[
         # the fields asked for first
         "llm": llm,
         "budget": budget,
-        "system_prompt": {"hash": (h := save_prompt(system_prompt)), "file": f"results/prompts/{h}.txt"},
+        "system_prompt": ({"hash": (h := save_prompt(system_prompt)), "file": f"results/prompts/{h}.txt"}
+                          if system_prompt else {"hash": None, "file": None}),  # None: no LLM (baselines)
         "overfit_hints": bool(loop.get("overfit_hints", False)),
         "results": results_block(summary),
         # everything else that shapes the run

@@ -34,6 +34,7 @@ from automl_agent.models.catalog import model_names
 from automl_agent.models.search_space import default_params
 from automl_agent.tools.context import ToolContext
 from automl_agent.tools.registry import call_tool, schemas_for
+from automl_agent.tools.responses import error
 from automl_agent.tools.validation import normalize_model_name
 
 
@@ -49,6 +50,14 @@ class LoopConfig:
     overfit_hints: bool = False           # ablation: interpretive overfit messages + simplify hints
     reason_field: bool = True             # ask for a one-sentence "reason" with every call
     gap_text: str | None = None           # system prompt gap line: fixed_rule | hints | neutral (None: from hints)
+    feedback: bool = True                 # False = no-feedback experiment: the agent never sees scores,
+                                          # only train_model; best by val is picked when the budget is used
+
+
+def system_prompt_for(cfg: "LoopConfig", budget: int) -> str:
+    if not cfg.feedback:
+        return prompts.zero_shot_system_prompt(budget, cfg.reason_field, cfg.defaults_first)
+    return prompts.system_prompt(budget, cfg.overfit_hints, cfg.reason_field, cfg.defaults_first, cfg.gap_text)
 
 
 @dataclass
@@ -83,24 +92,23 @@ def _rows(ctx: ToolContext) -> list[dict[str, Any]]:
 
 
 def _note(ctx: ToolContext, model_order: list[str], overfit_hints: bool = False,
-          defaults_first: bool = True) -> str:
+          defaults_first: bool = True, feedback: bool = True) -> str:
     done = {r.model for r in ctx.history.successful()}
     best = ctx.history.best()
     best_d = {"run_id": best.run_id, "model": best.model, "val": best.val_score} if best else None
     rows = _rows(ctx)
     return prompts.state_note(rows, ctx.budget.remaining, [m for m in model_order if m not in done], best_d,
-                              overfit_note(rows) if overfit_hints else None, defaults_first)
+                              overfit_note(rows) if overfit_hints else None, defaults_first, feedback)
 
 
 def run_agent(ctx: ToolContext, llm: LLMBackend, logger: RunLogger | None = None,
               cfg: LoopConfig | None = None) -> AgentResult:
     cfg = cfg or LoopConfig()
     max_steps = cfg.max_steps or 3 * ctx.budget.max_runs
-    state = ConversationState(
-        prompts.system_prompt(ctx.budget.max_runs, cfg.overfit_hints, cfg.reason_field, cfg.defaults_first,
-                              cfg.gap_text),
-        _intro(ctx, cfg.overfit_hints, cfg.reason_field), cfg.window)
-    schemas = [s for s in schemas_for(ctx) if s["function"]["name"] in cfg.agent_tools]
+    state = ConversationState(system_prompt_for(cfg, ctx.budget.max_runs),
+                              _intro(ctx, cfg.overfit_hints, cfg.reason_field), cfg.window)
+    tools = cfg.agent_tools if cfg.feedback else ("train_model",)
+    schemas = [s for s in schemas_for(ctx) if s["function"]["name"] in tools]
     if not cfg.reason_field:
         schemas = _without_reason(schemas)
     # untried models are listed in a seeded random order, so list position does not always favour the same model
@@ -116,7 +124,7 @@ def run_agent(ctx: ToolContext, llm: LLMBackend, logger: RunLogger | None = None
             stop_reason = "agent_finished"
             break
         steps += 1
-        note = _note(ctx, model_order, cfg.overfit_hints, cfg.defaults_first)
+        note = _note(ctx, model_order, cfg.overfit_hints, cfg.defaults_first, cfg.feedback)
         temperature = cfg.repeat_temperature if state.pending_feedback else None
         reply: LLMReply = llm.chat(state.build(note), schemas, temperature=temperature)
         state.pending_feedback = None
@@ -136,12 +144,16 @@ def run_agent(ctx: ToolContext, llm: LLMBackend, logger: RunLogger | None = None
         call: ToolCall = reply.tool_calls[0]
         reason = _pop_reason(call)
         forced = cfg.defaults_first and _force_defaults(ctx, call)
-        result = call_tool(ctx, call.name, call.arguments)
+        if not cfg.feedback and call.name != "train_model":
+            result = error("Only train_model is available. The best config is picked automatically.")
+        else:
+            result = call_tool(ctx, call.name, call.arguments)
         counts[call.name] = counts.get(call.name, 0) + 1
-        feedback = tool_feedback(result)
+        feedback = tool_feedback(result) if cfg.feedback else _blind_feedback(result)
         if forced:
             result["defaults_forced"] = True
-            state.notice = prompts.DEFAULTS_FIRST.format(model=call.arguments["model"])
+            state.notice = (prompts.DEFAULTS_FIRST if cfg.feedback else prompts.DEFAULTS_FIRST_BLIND).format(
+                model=call.arguments["model"])
             feedback = state.notice + " " + feedback
         state.add_exchange([assistant_message(LLMReply(content="", tool_calls=[call])),
                             tool_message(call.name, feedback)])
@@ -164,6 +176,9 @@ def run_agent(ctx: ToolContext, llm: LLMBackend, logger: RunLogger | None = None
         if consecutive >= cfg.max_consecutive_failures:
             stop_reason = "too_many_invalid_replies"
             break
+        if ctx.budget.exhausted and not cfg.feedback:
+            stop_reason = "budget_exhausted"
+            break
         if ctx.budget.exhausted and not ctx.finished:
             max_steps = min(max_steps, steps + 1)  # one more turn to call finish, then auto-finish
 
@@ -184,6 +199,14 @@ def run_agent(ctx: ToolContext, llm: LLMBackend, logger: RunLogger | None = None
         models_tried=list(dict.fromkeys(r.model for r in ctx.history.successful())),
         best_curve=ctx.history.best_so_far_curve(), seconds=round(time.perf_counter() - t0, 1),
     )
+
+
+def _blind_feedback(result: dict[str, Any]) -> str:
+    """No-feedback mode: confirm the config (or show the request error), never any score."""
+    if result.get("status") == "error":
+        return tool_feedback(result)
+    keep = ("status", "run_id", "model", "params", "cached", "runs_remaining")
+    return tool_feedback({k: result[k] for k in keep if k in result})
 
 
 def _without_reason(schemas: list[dict[str, Any]]) -> list[dict[str, Any]]:

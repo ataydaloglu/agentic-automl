@@ -106,3 +106,25 @@ def test_overfit_hints_ablation_flag(data):
     llm = ScriptedLLM([call("train_model", model="knn"), call("finish")])
     run_agent(make_context(data, max_runs=5), llm, cfg=LoopConfig(overfit_hints=True))
     assert "simplify:" in llm.seen[0][1]["content"] and "Overfit check" in llm.seen[0][0]["content"]
+
+
+def test_random_search_uses_the_budget_and_finishes(data):
+    from automl_agent.baselines.random_search import run_random_search
+    ctx = make_context(data, max_runs=4)
+    res = run_random_search(ctx, search_seed=1)
+    assert ctx.budget.used == 4 and res["final"] is not None and ctx.finished
+    again = run_random_search(make_context(data, max_runs=4), search_seed=1)
+    assert again["final"]["run_id"] == res["final"]["run_id"]  # same seed, same draws
+
+
+def test_no_feedback_agent_never_sees_scores(data):
+    llm = ScriptedLLM([call("train_model", model="knn", reason="r"), call("finish"),
+                       call("train_model", model="svm", reason="r"), call("train_model", model="knn",
+                                                                           params={"n_neighbors": 11})])
+    ctx = make_context(data, max_runs=3)
+    res = run_agent(ctx, llm, cfg=LoopConfig(feedback=False))
+    text = json.dumps(llm.seen)
+    assert "val_score" not in text and "val 0." not in text and "Best:" not in text
+    assert "scores are not shown" in text and "You will NOT see any scores" in llm.seen[0][0]["content"]
+    assert ctx.budget.used == 3 and res.finished_by == "auto" and res.stop_reason == "budget_exhausted"
+    assert res.final["val_score"] == max(r.val_score for r in ctx.history.successful())

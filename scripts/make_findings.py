@@ -26,6 +26,27 @@ SETTINGS = [
     ("+ gerekçe, ipucu yok", "0.5b-no-hints", "qwen3-no-hints"),
 ]
 
+LOOP_VALUE = [
+    ("Ajan, geri bildirimli (gerekçe + ipucu)", "qwen3-reason-hints"),
+    ("Ajan, geri bildirimli (ipucu yok)", "qwen3-no-hints"),
+    ("Ajan, geri bildirimsiz (skorları hiç görmüyor)", "qwen3-no-feedback"),
+    ("Rastgele arama (5 seed ortalaması)", "random-search"),
+]
+
+LOOP_READING = """### Yorum
+
+- **Geri bildirimsiz ajan, geri bildirimli ajan kadar iyi çıktı.** Sebebi "önce varsayılan" kuralı: ajan ilk
+  7 denemede her modeli varsayılan ayarla deniyor ve referans zaten bu 7 varsayılan denemeden oluşuyor. Yani
+  geri bildirim olmasa da referansın en iyisi her zaman denenmiş oluyor ve sondaki "val'e göre en iyiyi seç"
+  adımı onu buluyor. Bu kurulumda ve bu 4 sette geri bildirimin katkısı ölçülemiyor.
+- **Rastgele arama daha kötü,** özellikle testte. Bazı seed'lerde iyi modeli hiç denemiyor (örneğin Kin8nm'de
+  SVM'i) ya da çok kötü ayarlarla deniyor.
+- **Bunun anlamı:** Şu anki puanlama ("referansın en iyisine ulaştı mı") önce-varsayılan kuralıyla kolayca
+  doyuyor. Geri bildirimin değerini ölçmek için daha zor bir hedef lazım. Seçenekler: daha küçük bütçe
+  (örneğin 5-8; o zaman 7 modelin hepsi denenemez), varsayılanların ötesine geçme miktarı (normalize skor),
+  ya da referansı varsayılanlar yerine ayarlanmış en iyi skorlarla kurmak.
+"""
+
 READING = """## Yorum
 
 - **0.5B ajan olarak çalışmıyor.** 1-3 eğitimden sonra bozuk cevap üretiyor: araç çağrısı yerine
@@ -93,7 +114,17 @@ def main() -> None:
     lines += ["| Deney | " + " | ".join(per.columns) + " |", "|---" * (len(per.columns) + 1) + "|"]
     for tag, row in per.iterrows():
         lines.append(f"| {tag} | " + " | ".join(_fmt(v) for v in row) + " |")
-    lines += ["", READING]
+    lines += ["", "## Döngü işe yarıyor mu? Geri bildirimli ajan, geri bildirimsiz ajan, rastgele arama", "",
+              "qwen3:4b-instruct, bütçe 20, aynı 4 set. Normalize skor: 1 = referansın en iyisi, "
+              "0 = referansın en kötüsü; 1'in üstü referansı geçmek demek.", "",
+              "| Yöntem | Val puanı | Test puanı | Val normalize | Test normalize | Koşu |", "|---|---|---|---|---|---|"]
+    h = d.groupby("tag").agg(val=("val_points", "mean"), test=("test_points", "mean"),
+                             vn=("val_normalized", "mean"), tn=("test_normalized", "mean"), n=("run", "count"))
+    for label, tag in LOOP_VALUE:
+        if tag in h.index:
+            r = h.loc[tag]
+            lines.append(f"| {label} | {_fmt(r.val)} | {_fmt(r.test)} | {_fmt(r.vn)} | {_fmt(r.tn)} | {int(r.n)} |")
+    lines += ["", LOOP_READING, READING]
     OUT.write_text("\n".join(lines), encoding="utf-8")
     print(f"wrote {OUT}")
 

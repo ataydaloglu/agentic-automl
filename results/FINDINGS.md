@@ -34,6 +34,30 @@ Puanlar 4 setin ortalaması, 1.0 en iyi.
 | 0.5b-no-hints | 0.50 | 0.14 | 1.00 | 0.21 |
 | qwen3-no-hints | 1.00 | 1.00 | 1.00 | 0.13 |
 
+## Döngü işe yarıyor mu? Geri bildirimli ajan, geri bildirimsiz ajan, rastgele arama
+
+qwen3:4b-instruct, bütçe 20, aynı 4 set. Normalize skor: 1 = referansın en iyisi, 0 = referansın en kötüsü; 1'in üstü referansı geçmek demek.
+
+| Yöntem | Val puanı | Test puanı | Val normalize | Test normalize | Koşu |
+|---|---|---|---|---|---|
+| Ajan, geri bildirimli (gerekçe + ipucu) | 1.00 | 0.80 | 1.03 | 0.98 | 4 |
+| Ajan, geri bildirimli (ipucu yok) | 1.00 | 0.78 | 1.04 | 0.88 | 4 |
+| Ajan, geri bildirimsiz (skorları hiç görmüyor) | 1.00 | 0.80 | 1.01 | 0.96 | 4 |
+| Rastgele arama (5 seed ortalaması) | 0.85 | 0.64 | 0.98 | 0.75 | 20 |
+
+### Yorum
+
+- **Geri bildirimsiz ajan, geri bildirimli ajan kadar iyi çıktı.** Sebebi "önce varsayılan" kuralı: ajan ilk
+  7 denemede her modeli varsayılan ayarla deniyor ve referans zaten bu 7 varsayılan denemeden oluşuyor. Yani
+  geri bildirim olmasa da referansın en iyisi her zaman denenmiş oluyor ve sondaki "val'e göre en iyiyi seç"
+  adımı onu buluyor. Bu kurulumda ve bu 4 sette geri bildirimin katkısı ölçülemiyor.
+- **Rastgele arama daha kötü,** özellikle testte. Bazı seed'lerde iyi modeli hiç denemiyor (örneğin Kin8nm'de
+  SVM'i) ya da çok kötü ayarlarla deniyor.
+- **Bunun anlamı:** Şu anki puanlama ("referansın en iyisine ulaştı mı") önce-varsayılan kuralıyla kolayca
+  doyuyor. Geri bildirimin değerini ölçmek için daha zor bir hedef lazım. Seçenekler: daha küçük bütçe
+  (örneğin 5-8; o zaman 7 modelin hepsi denenemez), varsayılanların ötesine geçme miktarı (normalize skor),
+  ya da referansı varsayılanlar yerine ayarlanmış en iyi skorlarla kurmak.
+
 ## Yorum
 
 - **0.5B ajan olarak çalışmıyor.** 1-3 eğitimden sonra bozuk cevap üretiyor: araç çağrısı yerine
