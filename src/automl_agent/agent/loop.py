@@ -8,6 +8,9 @@ Safety limits for a small model:
 - max_consecutive_failures stops the run after repeated invalid replies or failed calls
 - max_consecutive_repeats stops the run if it keeps asking for configs it already tried
 - only the first tool call of a reply is executed
+- every call may carry a one-sentence "reason"; it is logged and removed before the tool runs
+- an "Overfit check" line compares the latest run's train-val gap with the same model's
+  previous run (or with other models) instead of a fixed threshold (agent/overfit.py)
 - defaults_first: a model's first run always uses its default params (the agent's params are
   dropped and it is told so), so a bad first guess cannot rule out a good model
 When the loop ends without finish, the best run is finished automatically.
@@ -19,6 +22,7 @@ from typing import Any
 
 from automl_agent.agent.feedback import tool_feedback
 from automl_agent.agent.logger import RunLogger
+from automl_agent.agent.overfit import overfit_note
 from automl_agent.agent.selection import auto_finish
 from automl_agent.agent.state import ConversationState
 from automl_agent.llm import prompts
@@ -77,7 +81,9 @@ def _note(ctx: ToolContext, model_order: list[str]) -> str:
     done = {r.model for r in ctx.history.successful()}
     best = ctx.history.best()
     best_d = {"run_id": best.run_id, "model": best.model, "val": best.val_score} if best else None
-    return prompts.state_note(_rows(ctx), ctx.budget.remaining, [m for m in model_order if m not in done], best_d)
+    rows = _rows(ctx)
+    return prompts.state_note(rows, ctx.budget.remaining, [m for m in model_order if m not in done], best_d,
+                              overfit_note(rows))
 
 
 def run_agent(ctx: ToolContext, llm: LLMBackend, logger: RunLogger | None = None,
@@ -117,6 +123,7 @@ def run_agent(ctx: ToolContext, llm: LLMBackend, logger: RunLogger | None = None
             continue
 
         call: ToolCall = reply.tool_calls[0]
+        reason = _pop_reason(call)
         forced = cfg.defaults_first and _force_defaults(ctx, call)
         result = call_tool(ctx, call.name, call.arguments)
         counts[call.name] = counts.get(call.name, 0) + 1
@@ -127,7 +134,7 @@ def run_agent(ctx: ToolContext, llm: LLMBackend, logger: RunLogger | None = None
             feedback = state.notice + " " + feedback
         state.add_exchange([assistant_message(LLMReply(content="", tool_calls=[call])),
                             tool_message(call.name, feedback)])
-        _log(logger, steps, reply, call, result, note)
+        _log(logger, steps, reply, call, result, note, reason)
 
         if result.get("status") == "error":
             failures += 1
@@ -168,6 +175,16 @@ def run_agent(ctx: ToolContext, llm: LLMBackend, logger: RunLogger | None = None
     )
 
 
+def _pop_reason(call: ToolCall) -> str | None:
+    """Take the agent's one-sentence reason out of the arguments (tools do not accept it)."""
+    if not isinstance(call.arguments, dict) or "reason" not in call.arguments:
+        return None
+    args = dict(call.arguments)
+    reason = args.pop("reason")
+    call.arguments = args
+    return str(reason)[:300] if reason is not None else None
+
+
 def _force_defaults(ctx: ToolContext, call: ToolCall) -> bool:
     """If this trains a known model that has no successful run yet, drop its params (use defaults).
 
@@ -184,7 +201,7 @@ def _force_defaults(ctx: ToolContext, call: ToolCall) -> bool:
     return bool(changed)
 
 
-def _log(logger, step, reply, call, result, note) -> None:
+def _log(logger, step, reply, call, result, note, reason=None) -> None:
     if logger:
-        logger.step(step=step, state_note=note, llm_raw=reply.raw, parse_errors=reply.parse_errors,
+        logger.step(step=step, state_note=note, llm_raw=reply.raw, parse_errors=reply.parse_errors, reason=reason,
                     tool_call={"name": call.name, "arguments": call.arguments} if call else None, result=result)
