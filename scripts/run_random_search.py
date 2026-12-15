@@ -20,6 +20,7 @@ from automl_agent.evaluation.scoring_config import load_scoring_config  # noqa: 
 from automl_agent.experiments.git_info import git_state  # noqa: E402
 from automl_agent.experiments.manifest import build_manifest, write_manifest  # noqa: E402
 from automl_agent.experiments.table import build_table  # noqa: E402
+from automl_agent.models.search_space import use_space  # noqa: E402
 from automl_agent.reference import load_reference  # noqa: E402
 from automl_agent.tools import make_context  # noqa: E402
 
@@ -31,14 +32,16 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0, help="data split seed (same as the agent runs)")
     ap.add_argument("--search-seeds", type=int, nargs="+", default=[0, 1, 2, 3, 4])
     ap.add_argument("--tag", default="random-search")
+    ap.add_argument("--search-space", choices=["default", "wide"], default="default")
     args = ap.parse_args()
 
+    use_space(args.search_space)
     data = prepare_task_data(args.dataset, seed=args.seed)
     ref = load_reference()
     git = git_state()
     for s in args.search_seeds:
         ctx = make_context(data, max_runs=args.budget)
-        logger = RunLogger(f"{args.dataset}_seed{args.seed}_random{s}")
+        logger = RunLogger(f"{args.dataset}_seed{args.seed}_random{s}" + ("_wide" if args.search_space == "wide" else ""))
         result = run_random_search(ctx, s, logger)
         summary = {"dataset": args.dataset, "seed": args.seed, "budget": args.budget, "llm": "none",
                    "search_seed": s, "agent": result}
@@ -55,7 +58,8 @@ def main() -> None:
                                  "overfit_hints": False, "reason_field": False, "feedback": True},
                            scoring={"val": asdict(load_scoring_config()),
                                     "test": asdict(load_scoring_config(split="test"))},
-                           git=git, summary=summary, notes=f"random search, search seed {s}")
+                           git=git, summary=summary, notes=f"random search, search seed {s}",
+                           search_space=args.search_space)
         write_manifest(logger.dir, m)
         vs, ts = summary.get("score", {}), summary.get("score_test", {})
         print(f"{args.dataset} search seed {s}: {final and final['model']} val {vs.get('agent_score', 0):.4f} "

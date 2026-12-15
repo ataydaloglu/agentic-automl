@@ -15,7 +15,7 @@ RUNS_DIR = RESULTS / "runs"
 TABLE_PATH = RESULTS / "experiments.csv"
 
 COLUMNS = ["run", "tag", "valid", "dataset", "llm", "llm_temperature", "llm_seed", "budget", "system_prompt", "overfit_hints", "defaults_first",
-           "reason_field", "seed", "chosen_model", "chosen_params", "val_score", "test_score",
+           "reason_field", "search_space", "seed", "chosen_model", "chosen_params", "val_score", "test_score",
            "val_tier", "val_points", "val_normalized", "test_tier", "test_points", "test_normalized", "n_models_tried", "tried_ref_best",
            "chose_correct_model", "finished_by", "stop_reason", "steps",
            "runs_used", "repeats", "invalid_replies", "seconds", "git_commit", "git_dirty", "backfilled", "notes"]
@@ -31,6 +31,7 @@ def manifest_row(run: str, m: dict[str, Any]) -> dict[str, Any]:
         "llm_seed": (m.get("llm") or {}).get("seed"), "budget": m.get("budget"),
         "system_prompt": (m.get("system_prompt") or {}).get("hash"), "overfit_hints": m.get("overfit_hints"),
         "defaults_first": (m.get("loop") or {}).get("defaults_first"), "reason_field": m.get("reason_field"),
+        "search_space": m.get("search_space", "default"),
         "seed": m.get("seed"), "chosen_model": r.get("chosen_model"),
         "chosen_params": json.dumps(r.get("chosen_params"), separators=(",", ":")) if r.get("chosen_params") else "",
         "val_score": r.get("val_score"), "test_score": ts.get("agent_score"),

@@ -36,3 +36,19 @@ def test_list_models_has_all():
     out = catalog_for_task("regression")
     assert out["status"] == "ok" and set(out["models"]) == set(model_names("regression"))
     assert catalog_for_task("clustering")["status"] == "error"
+
+def test_wide_space_keeps_defaults_and_is_switchable():
+    from automl_agent.models.search_space import SPACES, active_space, default_params, space, use_space
+    from automl_agent.tools.validation import validate_config
+    for task, models in SPACES["default"].items():
+        for model, sp in models.items():
+            wide = SPACES["wide"][task][model]
+            assert {n: p.default for n, p in sp.items()} == {n: p.default for n, p in wide.items()}
+            assert all(set(p.values) <= set(wide[n].values) for n, p in sp.items())
+    assert active_space() == "default" and 1000.0 not in space("regression", "svm")["C"].values
+    try:
+        use_space("wide")
+        assert 1000.0 in space("regression", "svm")["C"].values
+        assert default_params("regression", "svm")["C"] == 1.0
+    finally:
+        use_space("default")

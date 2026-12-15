@@ -47,7 +47,7 @@ def results_block(summary: dict[str, Any]) -> dict[str, Any]:
 def build_manifest(*, tag: str, dataset: str, seed: int, budget: int, llm: dict[str, Any], system_prompt: str,
                    loop: dict[str, Any], scoring: dict[str, Any], git: dict[str, Any], summary: dict[str, Any],
                    created_at: str | None = None, notes: str = "", valid: bool = True,
-                   backfilled: bool = False) -> dict[str, Any]:
+                   backfilled: bool = False, search_space: str = "default") -> dict[str, Any]:
     return {
         "manifest_version": MANIFEST_VERSION,
         "tag": tag, "valid": valid, "notes": notes, "backfilled": backfilled,
@@ -63,6 +63,7 @@ def build_manifest(*, tag: str, dataset: str, seed: int, budget: int, llm: dict[
         # everything else that shapes the run
         "loop": loop,
         "reason_field": bool(loop.get("reason_field", True)),
+        "search_space": search_space,
         "scoring": scoring,
         "git": git,
     }
