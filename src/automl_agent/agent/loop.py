@@ -149,6 +149,8 @@ def run_agent(ctx: ToolContext, llm: LLMBackend, logger: RunLogger | None = None
         if ctx.budget.exhausted and not ctx.finished:
             max_steps = min(max_steps, steps + 1)  # one more turn to call finish, then auto-finish
 
+    if ctx.finished:
+        stop_reason = "agent_finished"  # also when finish came on the last allowed step
     final = ctx.final
     finished_by = "agent" if final else "auto"
     if not final:
