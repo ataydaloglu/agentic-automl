@@ -1,5 +1,6 @@
 """Log every agent step (LLM output, tool call, tool result) as JSON lines under results/runs/<run_name>/."""
 import json
+import re
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -10,7 +11,8 @@ from automl_agent.config import RESULTS
 class RunLogger:
     def __init__(self, run_name: str, root: Path = RESULTS / "runs"):
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-        self.dir = root / f"{stamp}_{run_name}"
+        safe = re.sub(r'[<>:"/\\|?*]', "-", run_name)  # e.g. "qwen3:4b" is not a valid Windows folder name
+        self.dir = root / f"{stamp}_{safe}"
         self.dir.mkdir(parents=True, exist_ok=True)
         self.steps = self.dir / "steps.jsonl"
 
