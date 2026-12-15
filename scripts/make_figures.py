@@ -245,6 +245,27 @@ def fig_hard(d):
     save(fig, "8_zor_ortam.png")
 
 
+def fig_small(d):
+    tags = [("small-agent", "Ajan (bütçe 1 = zero-shot)", "#2563eb"), ("small-random", "Rastgele arama", "#6b7280")]
+    x = d[d["tag"].isin([t for t, _, _ in tags])]
+    if x.empty:
+        return
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4), sharey=True)
+    for ax, split in zip(axes, ("val", "test")):
+        for tag, label, color in tags:
+            per_rep = x[x["tag"] == tag].groupby(["budget", "rep"])[f"{split}_normalized"].mean()
+            g = per_rep.groupby("budget").agg(["mean", "std"])
+            ax.errorbar(g.index, g["mean"], yerr=g["std"].fillna(0), marker="o", capsize=3, color=color, label=label)
+        ax.axhline(1, color="black", lw=0.8, ls="--")
+        ax.set_xticks(sorted(x["budget"].unique()))
+        ax.set_xlabel("Bütçe (eğitim hakkı)")
+        ax.set_title(f"{split.capitalize()}, normalize skor")
+    axes[0].set_ylabel("1 = referansın en iyisi (hata çubuğu = seed sapması)")
+    axes[0].legend(loc="lower right")
+    fig.suptitle("Zero-shot (tek cevap) → ajan döngüsü (3, 5 hak) → rastgele arama")
+    save(fig, "9_zero_shot_dongu.png")
+
+
 def main() -> None:
     FIG.mkdir(parents=True, exist_ok=True)
     d = load()
@@ -257,6 +278,7 @@ def main() -> None:
     fig_behavior(d20)
     fig_tuning(d)
     fig_hard(d)
+    fig_small(d)
 
 
 if __name__ == "__main__":

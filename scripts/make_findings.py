@@ -189,6 +189,60 @@ def feedback_section(d: pd.DataFrame) -> list[str]:
     return lines + ["", FEEDBACK_READING]
 
 
+SMALL = [("small-agent", "Ajan (aynı prompt)"), ("small-random", "Rastgele arama")]
+
+
+def small_section(d: pd.DataFrame) -> list[str]:
+    """Zero-shot (budget 1) vs agentic loop (budget 3, 5) vs random search, same default prompt."""
+    d = d[d["tag"].isin([t for t, _ in SMALL])].copy()
+    if d.empty:
+        return []
+    g = d.groupby(["budget", "tag"]).agg(val=("val_points", "mean"), test=("test_points", "mean"),
+                                         vn=("val_normalized", "mean"), tn=("test_normalized", "mean"),
+                                         tried=("tried_ref_best", "mean"), chose=("chose_correct_model", "mean"),
+                                         n=("run", "count"))
+    lines = ["", "## Zero-shot, ajan döngüsü ve rastgele arama (bütçe 1, 3, 5)", "",
+             "Aynı varsayılan system prompt. Bütçe 1 = zero-shot: ajan tek bir cevap veriyor (\"önce varsayılan\" "
+             "kuralı açık olduğundan bu fiilen bir model seçimi), o model eğitilip test ediliyor. Bütçe 3 ve 5 = "
+             "döngü: sonuçları görüp bir sonraki denemeyi seçiyor. Ajan: sıcaklık 0.7, 3 LLM seed'i; rastgele arama: "
+             "5 seed. 4 set.", "",
+             "| Bütçe | Yöntem | Val puanı | Test puanı | Val normalize | Test normalize | En iyi modeli denedi "
+             "| Doğru seçti | Koşu |", "|---|---|---|---|---|---|---|---|---|"]
+    for budget in sorted(d["budget"].unique()):
+        for tag, label in SMALL:
+            if (budget, tag) in g.index:
+                r = g.loc[(budget, tag)]
+                name = label + (" = zero-shot" if budget == 1 and tag == "small-agent" else "")
+                lines.append(f"| {budget} | {name} | {_fmt(r.val)} | {_fmt(r.test)} | {_fmt(r.vn)} | {_fmt(r.tn)} "
+                             f"| {r.tried:.0%} | {r.chose:.0%} | {int(r.n)} |")
+    a = d[d["tag"] == "small-agent"]
+    per = a.pivot_table(index="dataset", columns="budget", values="test_normalized", aggfunc="mean")
+    lines += ["", "Ajanın test normalize skoru, set bazında:", "",
+              "| Set | " + " | ".join(f"Bütçe {b}" for b in per.columns) + " |", "|---" * (len(per.columns) + 1) + "|"]
+    for ds, row in per.iterrows():
+        lines.append(f"| {ds} | " + " | ".join(_fmt(v) for v in row) + " |")
+    first = a[a["budget"] == 1].groupby("dataset")["chosen_model"].agg(lambda x: ", ".join(sorted(set(x))))
+    lines += ["", "Zero-shot cevapları (bütçe 1'de seçilen model): "
+              + "; ".join(f"{ds}: {m}" for ds, m in first.items()) + "."]
+    return lines + ["", SMALL_READING]
+
+
+SMALL_READING = """### Yorum
+
+- **Aynı prompt ile zero-shot çok kötü (test normalize 0.12).** Ajan tek cevabında her zaman en basit modeli seçti
+  (regresyonda ridge, sınıflandırmada logistic_regression); 12 koşunun hepsinde aynı. Bunun sebebi prompt:
+  "önce birkaç farklı model dene" diyor, ajan ilk adımı bir başlangıç noktası olarak görüyor, "en iyi tahmin"
+  olarak değil. Yani bu, aynı prompt altında döngüsüz kullanımın sonucu; "tek hakkın var, en iyi modeli seç"
+  diye ayrı bir prompt verilse zero-shot daha iyi çıkabilir.
+- **Döngü 3 hakla bile büyük fark yaratıyor:** test normalize 0.12 → 0.93. Sonuçları görüp daha güçlü
+  modellere geçiyor (xgboost, random_forest, extra_trees).
+- **Ajan döngüsü rastgele aramadan testte belirgin şekilde iyi** (bütçe 3 ve 5'te 0.89-0.93'e karşı 0.70).
+  Bütçe 1'de rastgele arama ajandan iyi, çünkü ajan hep en zayıf modeli seçiyor.
+- **Bütçe 3 ile 5 arasındaki test puanı farkı** (0.80 → 0.60) çoğunlukla Sonar'ın küçük test setinden; normalize
+  skorlar (0.93 ve 0.89) birbirine yakın. Kin8nm'de iki bütçede de en iyi model (SVM) denenmedi.
+"""
+
+
 HARD = [("hard-feedback", "Ajan, geri bildirimli"), ("hard-no-feedback", "Ajan, geri bildirimsiz"),
         ("hard-random", "Rastgele arama")]
 
@@ -281,6 +335,7 @@ FIGURES = [
     ("5_en_iyi_skor_egrisi.png", "Her denemeden sonra o ana kadarki en iyi val skoru (bütçe 20)"),
     ("6_davranis.png", "Davranış: eğitim sayısı ve bozuk cevaplar"),
     ("7_ayar_kazanci.png", "Bütçe 10: varsayılanlardan sonraki ayar denemelerinin kazancı"),
+    ("9_zero_shot_dongu.png", "Zero-shot (bütçe 1), ajan döngüsü (3, 5) ve rastgele arama"),
     ("8_zor_ortam.png", "Zor ortam pilotu: geniş ayar aralığı, önce-varsayılan kapalı, bütçe 10"),
 ]
 
@@ -331,6 +386,7 @@ def main() -> None:
     lines += budget_section(d_all)
     lines += feedback_section(d_all)
     lines += hard_section(d_all)
+    lines += small_section(d_all)
     lines += ["", "## Grafikler", "", "`python scripts/make_figures.py` ile yeniden üretilir.", ""]
     for f, cap in FIGURES:
         if (ROOT / "results" / "figures" / f).exists():

@@ -172,6 +172,45 @@ Normalize skor ortalaması (1 = referansın en iyi varsayılanı): Ajan, geri bi
   bilmesinden geliyor. Pilot küçük (4 set, 2 seed); uzun çalıştırma bu sonucu daha sağlam hale getirir.
 
 
+## Zero-shot, ajan döngüsü ve rastgele arama (bütçe 1, 3, 5)
+
+Aynı varsayılan system prompt. Bütçe 1 = zero-shot: ajan tek bir cevap veriyor ("önce varsayılan" kuralı açık olduğundan bu fiilen bir model seçimi), o model eğitilip test ediliyor. Bütçe 3 ve 5 = döngü: sonuçları görüp bir sonraki denemeyi seçiyor. Ajan: sıcaklık 0.7, 3 LLM seed'i; rastgele arama: 5 seed. 4 set.
+
+| Bütçe | Yöntem | Val puanı | Test puanı | Val normalize | Test normalize | En iyi modeli denedi | Doğru seçti | Koşu |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Ajan (aynı prompt) = zero-shot | 0.01 | 0.03 | 0.04 | 0.12 | 0% | 0% | 12 |
+| 1 | Rastgele arama | 0.46 | 0.35 | 0.67 | 0.53 | 15% | 35% | 20 |
+| 3 | Ajan (aynı prompt) | 0.59 | 0.80 | 0.87 | 0.93 | 0% | 50% | 12 |
+| 3 | Rastgele arama | 0.60 | 0.43 | 0.86 | 0.70 | 30% | 50% | 20 |
+| 5 | Ajan (aynı prompt) | 0.79 | 0.60 | 0.93 | 0.89 | 50% | 75% | 12 |
+| 5 | Rastgele arama | 0.58 | 0.42 | 0.86 | 0.70 | 45% | 45% | 20 |
+
+Ajanın test normalize skoru, set bazında:
+
+| Set | Bütçe 1 | Bütçe 3 | Bütçe 5 |
+|---|---|---|---|
+| concrete_strength | 0.00 | 1.00 | 1.00 |
+| kin8nm | 0.00 | 0.73 | 0.73 |
+| phoneme | 0.00 | 0.98 | 1.00 |
+| sonar | 0.47 | 1.00 | 0.84 |
+
+Zero-shot cevapları (bütçe 1'de seçilen model): concrete_strength: ridge; kin8nm: ridge; phoneme: logistic_regression; sonar: logistic_regression.
+
+### Yorum
+
+- **Aynı prompt ile zero-shot çok kötü (test normalize 0.12).** Ajan tek cevabında her zaman en basit modeli seçti
+  (regresyonda ridge, sınıflandırmada logistic_regression); 12 koşunun hepsinde aynı. Bunun sebebi prompt:
+  "önce birkaç farklı model dene" diyor, ajan ilk adımı bir başlangıç noktası olarak görüyor, "en iyi tahmin"
+  olarak değil. Yani bu, aynı prompt altında döngüsüz kullanımın sonucu; "tek hakkın var, en iyi modeli seç"
+  diye ayrı bir prompt verilse zero-shot daha iyi çıkabilir.
+- **Döngü 3 hakla bile büyük fark yaratıyor:** test normalize 0.12 → 0.93. Sonuçları görüp daha güçlü
+  modellere geçiyor (xgboost, random_forest, extra_trees).
+- **Ajan döngüsü rastgele aramadan testte belirgin şekilde iyi** (bütçe 3 ve 5'te 0.89-0.93'e karşı 0.70).
+  Bütçe 1'de rastgele arama ajandan iyi, çünkü ajan hep en zayıf modeli seçiyor.
+- **Bütçe 3 ile 5 arasındaki test puanı farkı** (0.80 → 0.60) çoğunlukla Sonar'ın küçük test setinden; normalize
+  skorlar (0.93 ve 0.89) birbirine yakın. Kin8nm'de iki bütçede de en iyi model (SVM) denenmedi.
+
+
 ## Grafikler
 
 `python scripts/make_figures.py` ile yeniden üretilir.
@@ -203,6 +242,10 @@ Normalize skor ortalaması (1 = referansın en iyi varsayılanı): Ajan, geri bi
 **Bütçe 10: varsayılanlardan sonraki ayar denemelerinin kazancı**
 
 ![Bütçe 10: varsayılanlardan sonraki ayar denemelerinin kazancı](figures/7_ayar_kazanci.png)
+
+**Zero-shot (bütçe 1), ajan döngüsü (3, 5) ve rastgele arama**
+
+![Zero-shot (bütçe 1), ajan döngüsü (3, 5) ve rastgele arama](figures/9_zero_shot_dongu.png)
 
 **Zor ortam pilotu: geniş ayar aralığı, önce-varsayılan kapalı, bütçe 10**
 
