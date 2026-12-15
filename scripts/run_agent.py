@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from automl_agent.agent import LoopConfig, RunLogger, run_agent  # noqa: E402
 from automl_agent.data import list_datasets, prepare_task_data  # noqa: E402
 from automl_agent.evaluation.agent_scoring import score_dataset  # noqa: E402
-from automl_agent.llm import make_backend  # noqa: E402
+from automl_agent.llm import load_llm_settings, make_backend  # noqa: E402
 from automl_agent.reference import load_reference  # noqa: E402
 from automl_agent.tools import make_context  # noqa: E402
 
@@ -29,15 +29,28 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--backend", choices=["transformers", "ollama"], default=None)
     ap.add_argument("--max-steps", type=int, default=None)
+    ap.add_argument("--model", default=None,
+                    help="override the transformers model, e.g. Qwen/Qwen2.5-1.5B-Instruct (default: configs/llm.yaml)")
+    ap.add_argument("--think", action="store_true", help="let a thinking model reason before answering (Ollama)")
+    ap.add_argument("--max-new-tokens", type=int, default=None)
     args = ap.parse_args()
 
     data = prepare_task_data(args.dataset, seed=args.seed)
     ctx = make_context(data, max_runs=args.budget)
-    llm = make_backend(backend=args.backend)
-    logger = RunLogger(f"{args.dataset}_seed{args.seed}")
+    settings = load_llm_settings(backend=args.backend, max_new_tokens=args.max_new_tokens)
+    settings.think = settings.think or args.think
+    if args.model:
+        if settings.backend == "ollama":
+            settings.ollama.model = args.model
+        else:
+            settings.transformers.model = args.model
+    llm = make_backend(settings)
+    model_tag = settings.transformers.model.split("/")[-1] if settings.backend == "transformers" else settings.ollama.model
+    logger = RunLogger(f"{args.dataset}_seed{args.seed}_{model_tag}")
     result = run_agent(ctx, llm, logger, LoopConfig(max_steps=args.max_steps))
 
-    summary = {"dataset": args.dataset, "seed": args.seed, "budget": args.budget, "agent": asdict(result)}
+    summary = {"dataset": args.dataset, "seed": args.seed, "budget": args.budget, "llm": model_tag,
+               "agent": asdict(result)}
     if result.final:
         score = score_dataset(load_reference(), args.dataset, result.final["model"], result.final["val_score"])
         summary["score"] = asdict(score)

@@ -1,4 +1,7 @@
-"""LLM backend for a model served by local Ollama (default qwen3:4b, thinking off, tools on).
+"""LLM backend for a model served by local Ollama (default qwen3:4b, tools on).
+
+With think: true Ollama returns the reasoning separately from the answer; it is
+kept in `raw` for the logs and stripped before parsing.
 
 Ollama parses tool calls itself; if a reply has none, the text is run through
 the shared parser in case the model wrote the call as plain text.
@@ -28,12 +31,18 @@ class OllamaBackend:
             messages=messages,
             tools=tools or None,
             think=self.settings.think,
-            options={"temperature": temp, "num_predict": self.settings.max_new_tokens},
+            options={"temperature": temp, "num_predict": self.settings.max_new_tokens,
+                     "num_ctx": self.settings.ollama.num_ctx},
         )
         msg = response.message
         text = msg.content or ""
+        thinking = getattr(msg, "thinking", None) or ""
+        raw = f"<think>{thinking}</think>{text}" if thinking else text  # keep reasoning in the log
         if not msg.tool_calls:
-            return parse_reply(text)
+            reply = parse_reply(raw)
+            if response.done_reason == "length" and not reply.tool_calls:
+                reply.parse_errors.append("reply was cut off at the token limit before a tool call")
+            return reply
         calls, errors = [], []
         for c in msg.tool_calls:
             args = c.function.arguments
@@ -45,4 +54,4 @@ class OllamaBackend:
                     continue
             calls.append(ToolCall(name=c.function.name, arguments=dict(args)))
         reply = parse_reply(text)
-        return LLMReply(content=reply.content, tool_calls=calls, parse_errors=errors, raw=text)
+        return LLMReply(content=reply.content, tool_calls=calls, parse_errors=errors, raw=raw)

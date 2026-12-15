@@ -13,6 +13,7 @@ LLM_CONFIG = PROJECT_ROOT / "configs" / "llm.yaml"
 class OllamaSettings:
     model: str = "qwen3:4b"
     host: str = "http://localhost:11434"
+    num_ctx: int = 8192        # context window; thinking models need room for prompt + reasoning
 
 
 @dataclass
