@@ -20,13 +20,15 @@ class OllamaBackend:
         self.model = settings.ollama.model
         self.client = ollama.Client(host=settings.ollama.host)
 
-    def chat(self, messages: list[Message], tools: list[ToolSpec] | None = None) -> LLMReply:
+    def chat(self, messages: list[Message], tools: list[ToolSpec] | None = None,
+             temperature: float | None = None) -> LLMReply:
+        temp = self.settings.temperature if temperature is None else temperature
         response = self.client.chat(
             model=self.model,
             messages=messages,
             tools=tools or None,
             think=self.settings.think,
-            options={"temperature": self.settings.temperature, "num_predict": self.settings.max_new_tokens},
+            options={"temperature": temp, "num_predict": self.settings.max_new_tokens},
         )
         msg = response.message
         text = msg.content or ""

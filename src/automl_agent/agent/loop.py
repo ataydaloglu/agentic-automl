@@ -1,1 +1,161 @@
-"""Main loop: ask LLM, execute tool call, append feedback, repeat until budget or finish."""
+"""Main loop: ask the LLM, run its tool call, feed back the result, until finish or the budget is used.
+
+Each turn the LLM gets: system prompt, intro (task, data summary, catalog), the
+last `window` exchanges, and a state note with a compact results table.
+
+Safety limits for a small model:
+- max_steps caps LLM calls in total (default 3 x budget)
+- max_consecutive_failures stops the run after repeated invalid replies or failed calls
+- max_consecutive_repeats stops the run if it keeps asking for configs it already tried
+- only the first tool call of a reply is executed
+When the loop ends without finish, the best run is finished automatically.
+"""
+import random
+import time
+from dataclasses import dataclass, field
+from typing import Any
+
+from automl_agent.agent.feedback import tool_feedback
+from automl_agent.agent.logger import RunLogger
+from automl_agent.agent.selection import auto_finish
+from automl_agent.agent.state import ConversationState
+from automl_agent.llm import prompts
+from automl_agent.llm.base import LLMBackend
+from automl_agent.llm.types import LLMReply, ToolCall, assistant_message, tool_message
+from automl_agent.models.catalog import model_names
+from automl_agent.models.search_space import default_params
+from automl_agent.tools.context import ToolContext
+from automl_agent.tools.registry import call_tool, schemas_for
+
+
+@dataclass
+class LoopConfig:
+    max_steps: int | None = None          # default: 3 x budget
+    max_consecutive_failures: int = 5
+    max_consecutive_repeats: int = 6
+    window: int = 0                       # past exchanges kept verbatim (0: results table only)
+    repeat_temperature: float = 0.9       # after a repeat / failure, sample more freely for one turn
+    agent_tools: tuple[str, ...] = ("train_model", "finish")  # profile and catalog are in the intro
+
+
+@dataclass
+class AgentResult:
+    final: dict[str, Any] | None
+    finished_by: str                      # "agent" | "auto" | "failed"
+    stop_reason: str
+    steps: int
+    llm_failures: int
+    repeats: int
+    tool_calls: dict[str, int] = field(default_factory=dict)
+    models_tried: list[str] = field(default_factory=list)
+    best_curve: list[float | None] = field(default_factory=list)
+    seconds: float = 0.0
+
+
+def _intro(ctx: ToolContext) -> str:
+    return prompts.intro_message(call_tool(ctx, "profile_dataset"), call_tool(ctx, "list_models"),
+                                 ctx.budget.max_runs)
+
+
+def _rows(ctx: ToolContext) -> list[dict[str, Any]]:
+    rows = []
+    for r in ctx.history.runs:
+        if r.cached:
+            continue
+        defaults = default_params(ctx.task, r.model)
+        changed = {k: v for k, v in r.params.items() if defaults.get(k) != v}
+        rows.append({"run_id": r.run_id, "model": r.model, "changed": changed, "error": r.error,
+                     "val": r.val_score, "gap": r.overfit_gap})
+    return rows
+
+
+def _note(ctx: ToolContext, model_order: list[str]) -> str:
+    done = {r.model for r in ctx.history.successful()}
+    best = ctx.history.best()
+    best_d = {"run_id": best.run_id, "model": best.model, "val": best.val_score} if best else None
+    return prompts.state_note(_rows(ctx), ctx.budget.remaining, [m for m in model_order if m not in done], best_d)
+
+
+def run_agent(ctx: ToolContext, llm: LLMBackend, logger: RunLogger | None = None,
+              cfg: LoopConfig | None = None) -> AgentResult:
+    cfg = cfg or LoopConfig()
+    max_steps = cfg.max_steps or 3 * ctx.budget.max_runs
+    state = ConversationState(prompts.SYSTEM_PROMPT.format(budget=ctx.budget.max_runs), _intro(ctx), cfg.window)
+    schemas = [s for s in schemas_for(ctx) if s["function"]["name"] in cfg.agent_tools]
+    # untried models are listed in a seeded random order, so list position does not always favour the same model
+    model_order = model_names(ctx.task)
+    random.Random(ctx.data.seed).shuffle(model_order)
+    counts: dict[str, int] = {}
+    failures = consecutive = steps = repeats = total_repeats = 0
+    stop_reason = "max_steps"
+    t0 = time.perf_counter()
+
+    while steps < max_steps:
+        if ctx.finished:
+            stop_reason = "agent_finished"
+            break
+        steps += 1
+        note = _note(ctx, model_order)
+        temperature = cfg.repeat_temperature if state.pending_feedback else None
+        reply: LLMReply = llm.chat(state.build(note), schemas, temperature=temperature)
+        state.pending_feedback = None
+
+        if not reply.tool_calls:
+            failures += 1
+            consecutive += 1
+            state.pending_feedback = (prompts.parse_error_message(reply.parse_errors) if reply.parse_errors
+                                      else prompts.NO_TOOL_CALL)
+            _log(logger, steps, reply, None, None, note)
+            if consecutive >= cfg.max_consecutive_failures:
+                stop_reason = "too_many_invalid_replies"
+                break
+            continue
+
+        call: ToolCall = reply.tool_calls[0]
+        result = call_tool(ctx, call.name, call.arguments)
+        counts[call.name] = counts.get(call.name, 0) + 1
+        state.add_exchange([assistant_message(LLMReply(content="", tool_calls=[call])),
+                            tool_message(call.name, tool_feedback(result))])
+        _log(logger, steps, reply, call, result, note)
+
+        if result.get("status") == "error":
+            failures += 1
+            consecutive += 1
+            state.pending_feedback = prompts.FAILED_CALL.format(error=result["error"])
+        else:
+            consecutive = 0
+        repeats = repeats + 1 if result.get("cached") else 0
+        total_repeats += bool(result.get("cached"))
+        if repeats:
+            state.pending_feedback = prompts.REPEATED_CONFIG
+
+        if repeats >= cfg.max_consecutive_repeats:
+            stop_reason = "stuck_repeating"
+            break
+        if consecutive >= cfg.max_consecutive_failures:
+            stop_reason = "too_many_invalid_replies"
+            break
+        if ctx.budget.exhausted and not ctx.finished:
+            max_steps = min(max_steps, steps + 1)  # one more turn to call finish, then auto-finish
+
+    final = ctx.final
+    finished_by = "agent" if final else "auto"
+    if not final:
+        final = auto_finish(ctx)
+        if final is None:
+            finished_by = "failed"
+        if stop_reason == "max_steps" and ctx.budget.exhausted:
+            stop_reason = "budget_exhausted"
+
+    return AgentResult(
+        final=final, finished_by=finished_by, stop_reason=stop_reason, steps=steps, llm_failures=failures,
+        repeats=total_repeats, tool_calls=counts,
+        models_tried=list(dict.fromkeys(r.model for r in ctx.history.successful())),
+        best_curve=ctx.history.best_so_far_curve(), seconds=round(time.perf_counter() - t0, 1),
+    )
+
+
+def _log(logger, step, reply, call, result, note) -> None:
+    if logger:
+        logger.step(step=step, state_note=note, llm_raw=reply.raw, parse_errors=reply.parse_errors,
+                    tool_call={"name": call.name, "arguments": call.arguments} if call else None, result=result)

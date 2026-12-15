@@ -50,15 +50,17 @@ class TransformersBackend:
             enable_thinking=self.settings.think, return_tensors="pt", return_dict=True,
         ).to(self.model.device)
 
-    def chat(self, messages: list[Message], tools: list[ToolSpec] | None = None) -> LLMReply:
+    def chat(self, messages: list[Message], tools: list[ToolSpec] | None = None,
+             temperature: float | None = None) -> LLMReply:
         import torch
 
         inputs = self._prompt_ids(messages, tools)
-        sample = self.settings.temperature > 0
+        temp = self.settings.temperature if temperature is None else temperature
+        sample = temp > 0
         with torch.inference_mode():
             out = self.model.generate(
                 **inputs, max_new_tokens=self.settings.max_new_tokens, do_sample=sample,
-                temperature=self.settings.temperature if sample else None,
+                temperature=temp if sample else None,
                 pad_token_id=self.tokenizer.eos_token_id,
             )
         new_tokens = out[0, inputs["input_ids"].shape[1]:]

@@ -1,1 +1,58 @@
-"""CLI: run the agent on one dataset with one seed."""
+"""CLI: run the agent on one dataset and score its final choice against the reference.
+
+Usage:
+  python scripts/run_agent.py --dataset sonar --budget 20
+  python scripts/run_agent.py --dataset kin8nm --budget 10 --seed 0 --backend transformers
+
+The dataset name is only used here (harness side); the agent sees anonymous data.
+Logs: results/runs/<time>_<dataset>_seed<k>/ (steps.jsonl, summary.json).
+"""
+import argparse
+import sys
+from dataclasses import asdict
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from automl_agent.agent import LoopConfig, RunLogger, run_agent  # noqa: E402
+from automl_agent.data import list_datasets, prepare_task_data  # noqa: E402
+from automl_agent.evaluation.agent_scoring import score_dataset  # noqa: E402
+from automl_agent.llm import make_backend  # noqa: E402
+from automl_agent.reference import load_reference  # noqa: E402
+from automl_agent.tools import make_context  # noqa: E402
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dataset", required=True, choices=list_datasets())
+    ap.add_argument("--budget", type=int, default=20)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--backend", choices=["transformers", "ollama"], default=None)
+    ap.add_argument("--max-steps", type=int, default=None)
+    args = ap.parse_args()
+
+    data = prepare_task_data(args.dataset, seed=args.seed)
+    ctx = make_context(data, max_runs=args.budget)
+    llm = make_backend(backend=args.backend)
+    logger = RunLogger(f"{args.dataset}_seed{args.seed}")
+    result = run_agent(ctx, llm, logger, LoopConfig(max_steps=args.max_steps))
+
+    summary = {"dataset": args.dataset, "seed": args.seed, "budget": args.budget, "agent": asdict(result)}
+    if result.final:
+        score = score_dataset(load_reference(), args.dataset, result.final["model"], result.final["val_score"])
+        summary["score"] = asdict(score)
+        print(f"Final: run {result.final['run_id']} {result.final['model']} {result.final['params']}")
+        print(f"val={result.final['val_score']:.4f} test={result.final['test']} "
+              f"| reference best {score.best_model} {score.best_score:.4f}")
+        print(f"correct model: {score.correct_model} | normalized {score.normalized:.3f} | "
+              f"tier {score.tier} | points {score.points:.3f}")
+    else:
+        print("The agent did not produce any successful run.")
+    print(f"finished_by={result.finished_by} stop={result.stop_reason} steps={result.steps} "
+          f"invalid_replies={result.llm_failures} tools={result.tool_calls} models={result.models_tried} "
+          f"time={result.seconds}s")
+    print(f"Log: {logger.summary(summary).parent}")
+
+
+if __name__ == "__main__":
+    main()

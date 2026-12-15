@@ -1,1 +1,86 @@
-"""System prompt and message templates for the agent."""
+"""System prompt and message templates for the agent.
+
+Written for a small model (tested with Qwen2.5-0.5B-Instruct): short sentences,
+one tool call per reply, and a compact results table repeated every turn so the
+conversation itself can stay short. Nothing here names the dataset.
+"""
+import json
+from typing import Any
+
+SYSTEM_PROMPT = """You are an AutoML agent. Goal: the highest validation score (higher is better) \
+within {budget} training runs.
+Reply with exactly ONE tool call, never plain text. Tools: train_model, finish.
+Never repeat a config that is already in the results table.
+Each step, decide: try a NEW model, or TUNE the best model (change one or two params).
+First try several different models. Then tune the best one. If tuning stops helping, try the next best model.
+If train score is much higher than val score (gap above 0.05), make the model simpler.
+When no runs are left, call finish."""
+
+
+def catalog_text(catalog: dict[str, Any]) -> str:
+    """One line per model: name: param [values] (default d); ..."""
+    lines = []
+    for name, m in catalog["models"].items():
+        params = "; ".join(f"{p} {json.dumps(s['values'])} (default {json.dumps(s['default'])})"
+                           for p, s in m["params"].items())
+        lines.append(f"- {name}: {params}")
+    return "\n".join(lines)
+
+
+def profile_text(p: dict[str, Any]) -> str:
+    t = p["target"]
+    target = (f"{t['n_classes']} classes, imbalance ratio {t['imbalance_ratio']}" if "n_classes" in t
+              else f"continuous, skew {t['skew']}")
+    f = p["features"]
+    corr = next(iter(p.get("correlations", {}).values()), {})
+    return (f"{p['n_rows_train']} rows, {p['n_features']} features ({f['numeric']} numeric, "
+            f"{f['categorical']} categorical), missing {p['missing_value_fraction']}, target {target}, "
+            f"{f.get('highly_skewed_features', 0)} skewed features, "
+            f"max abs correlation with target {corr.get('max', 'n/a')}.")
+
+
+def intro_message(profile: dict[str, Any], catalog: dict[str, Any], budget: int) -> str:
+    return (f"Task: {profile['profile']['task']}. Metric: {profile['metric']} (higher is better). "
+            f"Budget: {budget} training runs.\n"
+            f"Data: {profile_text(profile['profile'])}\n"
+            f"Models and allowed param values:\n{catalog_text(catalog)}\n"
+            'Tool call format: {"name": "train_model", "arguments": {"model": "<model>", "params": {<param>: <value>}}}')
+
+
+def results_table(rows: list[dict[str, Any]]) -> str:
+    """rows: run_id, model, changed (non-default params), val, gap, or error."""
+    if not rows:
+        return "Results so far: none."
+    lines = ["Results so far (val score, higher is better):"]
+    for r in rows:
+        cfg = f"{r['model']} {json.dumps(r['changed'], separators=(',', ':'))}"
+        lines.append(f"{r['run_id']}. {cfg} -> " + (f"error" if r.get("error") else
+                                                     f"val {r['val']:.4f}, gap {r['gap']:.3f}"))
+    return "\n".join(lines)
+
+
+def state_note(rows: list[dict[str, Any]], runs_remaining: int, untried_models: list[str],
+               best: dict[str, Any] | None) -> str:
+    parts = [results_table(rows)]
+    if best:
+        parts.append(f"Best: run {best['run_id']} {best['model']} val {best['val']:.4f}.")
+    parts.append(f"Runs left: {runs_remaining}.")
+    if runs_remaining == 0:
+        parts.append('No runs left. Call finish: {"name": "finish", "arguments": {}}')
+    else:
+        if untried_models:
+            parts.append(f"Models not tried yet: {', '.join(untried_models)}.")
+        parts.append("Next: call train_model (a new model, or the best model with changed params) or finish.")
+    return "\n".join(parts)
+
+
+NO_TOOL_CALL = ("Your reply was not a valid tool call. Reply with exactly one tool call in this format: "
+                '<tool_call>{"name": "train_model", "arguments": {"model": "...", "params": {...}}}</tool_call>')
+
+
+def parse_error_message(errors: list[str]) -> str:
+    return "Your tool call could not be read: " + " ".join(errors) + " " + NO_TOOL_CALL
+
+
+REPEATED_CONFIG = "That config is already in the results table (no run used). Choose a different config."
+FAILED_CALL = "Your last call failed: {error} Fix it and call again."
