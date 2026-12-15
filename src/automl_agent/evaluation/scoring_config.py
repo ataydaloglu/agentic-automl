@@ -14,6 +14,7 @@ class ScoringConfig:
     correct_model_tolerance: float = 0.005
     top_score_tolerance: float = 0.01
     close_normalized: float = 0.9
+    beat_best: float = 1.0
     correct_and_top: float = 1.0
     correct_but_lower: float = 0.75
     wrong_but_close: float = 0.5

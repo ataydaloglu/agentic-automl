@@ -6,6 +6,7 @@ top_score_tolerance: 0.01       # correct model reaching best - this (or above) 
 close_normalized: 0.9           # wrong model with normalized above this counts as "close"
 
 tiers:
+  beat_best: 1.0                # any model with score >= reference best (checked first)
   correct_and_top: 1.0          # correct model, score >= best - top_score_tolerance
   correct_but_lower: 0.75       # correct model, lower score (weak settings)
   wrong_but_close: 0.5          # wrong model, normalized > close_normalized

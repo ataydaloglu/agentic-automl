@@ -26,7 +26,15 @@ def test_correct_and_top():
 
 
 def test_beating_best_is_top():
-    assert score_dataset(_ref(), "d", "xgboost", 0.93, CFG).points == 1.0
+    r = score_dataset(_ref(), "d", "xgboost", 0.93, CFG)
+    assert r.tier == "beat_best" and r.points == 1.0
+
+
+def test_wrong_model_reaching_best_gets_full_points():
+    for score in (0.90, 0.95):  # equal to or above the reference best
+        r = score_dataset(_ref(), "d", "random_forest", score, CFG)
+        assert not r.correct_model and r.tier == "beat_best" and r.points == 1.0
+    assert score_dataset(_ref(), "d", "random_forest", 0.899, CFG).points == 0.5  # just below: still close
 
 
 def test_correct_but_lower():

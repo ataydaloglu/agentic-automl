@@ -1,6 +1,7 @@
 """Score the agent's final choice per dataset against the stored reference.
 
 Tiers (thresholds in configs/scoring.yaml):
+  1.0   any model whose score is >= the reference best (beat_best, Atay's rule)
   1.0   correct model and score >= best - top_score_tolerance
   0.75  correct model, lower score
   0.5   wrong model, normalized > close_normalized
@@ -52,7 +53,9 @@ def score_dataset(ref: Reference, dataset: str, chosen_model: str, agent_score: 
     is_correct = chosen_model in correct
     norm = normalize(agent_score, worst, best)
 
-    if is_correct and agent_score >= best - cfg.top_score_tolerance:
+    if agent_score >= best:
+        tier, points = "beat_best", cfg.beat_best
+    elif is_correct and agent_score >= best - cfg.top_score_tolerance:
         tier, points = "correct_and_top", cfg.correct_and_top
     elif is_correct:
         tier, points = "correct_but_lower", cfg.correct_but_lower
