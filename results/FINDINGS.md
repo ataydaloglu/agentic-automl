@@ -58,6 +58,40 @@ qwen3:4b-instruct, bütçe 20, aynı 4 set. Normalize skor: 1 = referansın en i
   (örneğin 5-8; o zaman 7 modelin hepsi denenemez), varsayılanların ötesine geçme miktarı (normalize skor),
   ya da referansı varsayılanlar yerine ayarlanmış en iyi skorlarla kurmak.
 
+
+## Bütçe × yöntem
+
+qwen3:4b-instruct, 4 set. "Model" = denenen farklı model sayısı (7 üzerinden). "En iyiyi denedi" = referansın en iyi modelini en az bir kez denediği koşuların oranı. "Doğru seçti" = seçtiği modelin doğru model listesinde olduğu koşuların oranı.
+
+| Bütçe | Yöntem | Val puanı | Test puanı | Val normalize | Test normalize | Model | En iyiyi denedi | Doğru seçti | Koşu |
+|---|---|---|---|---|---|---|---|---|---|
+| 5 | Ajan, geri bildirimli | 0.79 | 0.60 | 0.93 | 0.89 | 5.0 | 50% | 75% | 4 |
+| 5 | Ajan, geri bildirimsiz | 0.79 | 0.55 | 0.92 | 0.68 | 5.0 | 0% | 75% | 4 |
+| 5 | Rastgele arama (5 seed) | 0.58 | 0.42 | 0.86 | 0.70 | 3.3 | 45% | 45% | 20 |
+| 8 | Ajan, geri bildirimli | 1.00 | 0.80 | 1.01 | 0.97 | 7.0 | 100% | 100% | 4 |
+| 8 | Ajan, geri bildirimsiz | 1.00 | 0.80 | 1.00 | 0.96 | 7.0 | 100% | 100% | 4 |
+| 8 | Rastgele arama (5 seed) | 0.65 | 0.44 | 0.89 | 0.69 | 5.0 | 70% | 55% | 20 |
+| 20 | Ajan, geri bildirimli | 1.00 | 0.78 | 1.04 | 0.88 | 7.0 | 100% | 100% | 4 |
+| 20 | Ajan, geri bildirimsiz | 1.00 | 0.80 | 1.01 | 0.96 | 7.0 | 100% | 100% | 4 |
+| 20 | Rastgele arama (5 seed) | 0.85 | 0.64 | 0.98 | 0.75 | 6.8 | 90% | 70% | 20 |
+
+### Yorum
+
+- **Düşük bütçede de geri bildirim belirgin bir fark yaratmadı.** İki ajan da bütçenin tamamını önce farklı
+  modelleri varsayılan ayarla denemeye harcıyor. Bütçe 5'te 5 farklı model deneyip ayar yapmaya hiç sıra
+  gelmiyor. Bütçe 8'de 7 modelin hepsini deneyip bir ayar daha yapabiliyorlar. Hangi modellerin deneneceğine
+  ise ikisi de veri özetine bakıp önceden karar veriyor, sonuçlar bu kararı değiştirmiyor.
+- **Bütçe 5'te ikisi de Kin8nm'de SVM'i hiç denemedi** ve düşük puan aldı (0.18). Geri bildirimli ajan test
+  normalize skorunda biraz önde (0.89'a 0.68). Ama bu 4 koşuluk, tek seed'li bir fark. Ana sebebi de Sonar'da
+  seçilen modelin farklı olması, Sonar'ın test seti ise çok gürültülü.
+- **Rastgele arama her bütçede iki ajandan da kötü.** Ajanın değeri şu an "hangi modelleri, hangi sırayla
+  deneyeceğini bilmesinden" geliyor, yani veri özetinden yaptığı ön seçimden. Sonuçlara bakarak karar
+  vermesinden değil.
+- **Geri bildirimin değerini ölçmek için** ajanın keşif ile ayar yapma arasında gerçekten seçim yapmak zorunda
+  kaldığı bir kurulum gerekiyor. Örneğin bütçe 10-12: 7 varsayılan denemeden sonra kalan haklarla ayar
+  yapılır, geri bildirim burada işe yarar. Ölçümü güvenilir yapmak için de daha çok seed ve 10 setin hepsi gerekiyor.
+
+
 ## Yorum
 
 - **0.5B ajan olarak çalışmıyor.** 1-3 eğitimden sonra bozuk cevap üretiyor: araç çağrısı yerine
