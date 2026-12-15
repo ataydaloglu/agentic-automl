@@ -260,8 +260,12 @@ def fig_small(d):
         ax.set_xticks(sorted(x["budget"].unique()))
         ax.set_xlabel("Bütçe (eğitim hakkı)")
         ax.set_title(f"{split.capitalize()}, normalize skor")
+        o = d[d["tag"] == "one-shot"].groupby("rep")[f"{split}_normalized"].mean()
+        if len(o):
+            ax.errorbar([1], [o.mean()], yerr=[o.std() if len(o) > 1 else 0], marker="*", ms=12, capsize=3,
+                        color="#16a34a", ls="none", label="Ajan, \"tek hakkın var\" prompt'u")
     axes[0].set_ylabel("1 = referansın en iyisi (hata çubuğu = seed sapması)")
-    axes[0].legend(loc="lower right")
+    axes[0].legend(loc="lower right", fontsize=8)
     fig.suptitle("Zero-shot (tek cevap) → ajan döngüsü (3, 5 hak) → rastgele arama")
     save(fig, "9_zero_shot_dongu.png")
 

@@ -179,6 +179,7 @@ Aynı varsayılan system prompt. Bütçe 1 = zero-shot: ajan tek bir cevap veriy
 | Bütçe | Yöntem | Val puanı | Test puanı | Val normalize | Test normalize | En iyi modeli denedi | Doğru seçti | Koşu |
 |---|---|---|---|---|---|---|---|---|
 | 1 | Ajan (aynı prompt) = zero-shot | 0.01 | 0.03 | 0.04 | 0.12 | 0% | 0% | 12 |
+| 1 | Ajan, "tek hakkın var" prompt'u (adil zero-shot) | 0.66 | 0.42 | 0.87 | 0.66 | 0% | 50% | 12 |
 | 1 | Rastgele arama | 0.46 | 0.35 | 0.67 | 0.53 | 15% | 35% | 20 |
 | 3 | Ajan (aynı prompt) | 0.59 | 0.80 | 0.87 | 0.93 | 0% | 50% | 12 |
 | 3 | Rastgele arama | 0.60 | 0.43 | 0.86 | 0.70 | 30% | 50% | 20 |
@@ -203,6 +204,10 @@ Zero-shot cevapları (bütçe 1'de seçilen model): concrete_strength: ridge; ki
   "önce birkaç farklı model dene" diyor, ajan ilk adımı bir başlangıç noktası olarak görüyor, "en iyi tahmin"
   olarak değil. Yani bu, aynı prompt altında döngüsüz kullanımın sonucu; "tek hakkın var, en iyi modeli seç"
   diye ayrı bir prompt verilse zero-shot daha iyi çıkabilir.
+- **Adil zero-shot ("tek hakkın var, en iyi modeli seç" diyen ayrı prompt, `--one-shot`):** ajan 12 koşunun hepsinde
+  xgboost seçti. Test normalize 0.66 (val 0.87): aynı prompt'lu zero-shot'tan (0.12) ve tek hakla rastgele
+  aramadan (0.53) çok iyi, ama 3 haklı döngünün (0.93) gerisinde. xgboost "genelde en iyi" bir tahmin;
+  Kin8nm'de (SVM en iyisi) ve Sonar'da tutmuyor. Döngü, bu genel tahmini veriye göre düzeltiyor.
 - **Döngü 3 hakla bile büyük fark yaratıyor:** test normalize 0.12 → 0.93. Sonuçları görüp daha güçlü
   modellere geçiyor (xgboost, random_forest, extra_trees).
 - **Ajan döngüsü rastgele aramadan testte belirgin şekilde iyi** (bütçe 3 ve 5'te 0.89-0.93'e karşı 0.70).

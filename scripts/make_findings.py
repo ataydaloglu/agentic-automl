@@ -189,7 +189,8 @@ def feedback_section(d: pd.DataFrame) -> list[str]:
     return lines + ["", FEEDBACK_READING]
 
 
-SMALL = [("small-agent", "Ajan (aynı prompt)"), ("small-random", "Rastgele arama")]
+SMALL = [("small-agent", "Ajan (aynı prompt)"), ("one-shot", "Ajan, \"tek hakkın var\" prompt'u (adil zero-shot)"),
+         ("small-random", "Rastgele arama")]
 
 
 def small_section(d: pd.DataFrame) -> list[str]:
@@ -234,6 +235,10 @@ SMALL_READING = """### Yorum
   "önce birkaç farklı model dene" diyor, ajan ilk adımı bir başlangıç noktası olarak görüyor, "en iyi tahmin"
   olarak değil. Yani bu, aynı prompt altında döngüsüz kullanımın sonucu; "tek hakkın var, en iyi modeli seç"
   diye ayrı bir prompt verilse zero-shot daha iyi çıkabilir.
+- **Adil zero-shot ("tek hakkın var, en iyi modeli seç" diyen ayrı prompt, `--one-shot`):** ajan 12 koşunun hepsinde
+  xgboost seçti. Test normalize 0.66 (val 0.87): aynı prompt'lu zero-shot'tan (0.12) ve tek hakla rastgele
+  aramadan (0.53) çok iyi, ama 3 haklı döngünün (0.93) gerisinde. xgboost "genelde en iyi" bir tahmin;
+  Kin8nm'de (SVM en iyisi) ve Sonar'da tutmuyor. Döngü, bu genel tahmini veriye göre düzeltiyor.
 - **Döngü 3 hakla bile büyük fark yaratıyor:** test normalize 0.12 → 0.93. Sonuçları görüp daha güçlü
   modellere geçiyor (xgboost, random_forest, extra_trees).
 - **Ajan döngüsü rastgele aramadan testte belirgin şekilde iyi** (bütçe 3 ve 5'te 0.89-0.93'e karşı 0.70).
