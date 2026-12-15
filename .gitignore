@@ -8,5 +8,6 @@ data/uploads/*
 results/runs/*
 results/cache/*
 results/figures/*
+!results/figures/*.png
 # results/reference and results/tables are kept: they are the stored baseline results
 !**/.gitkeep
