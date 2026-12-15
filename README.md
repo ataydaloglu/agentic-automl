@@ -1,13 +1,13 @@
 # Agentic AutoML
 
-An LLM agent (qwen3:4b via Ollama, thinking off for tool calls) that searches
+An LLM agent (qwen3:4b-instruct via Ollama by default) that searches
 scikit-learn / XGBoost models on small tabular datasets within a run budget.
 It profiles the dataset, calls tools to train configs with cross-validation,
 reads the feedback (train/val scores, time, errors), picks the next run, and
 returns the best. It is compared with random search, Optuna and an exhaustive
 small grid on the same budget, splits and seeds.
 
-Status: skeleton only. Every module has a docstring saying what it will do.
+See the status note at the end.
 
 ## Layout
 
@@ -56,8 +56,9 @@ python scripts\llm_smoke_test.py          # downloads Qwen/Qwen2.5-0.5B-Instruct
 python scripts\benchmark_datasets.py      # only to regenerate results\reference (datasets cache into data\raw)
 ```
 
-The LLM backend is chosen in `configs/llm.yaml` (`backend: transformers`, model
-`Qwen/Qwen2.5-0.5B-Instruct`). The Ollama backend is kept but not used for now.
+The LLM backend is chosen in `configs/llm.yaml`: by default `backend: ollama` with
+`qwen3:4b-instruct` (`ollama pull qwen3:4b-instruct`). Qwen2.5-0.5B-Instruct via
+transformers is still available with `--backend transformers`.
 
 ## Agent tools
 
@@ -77,6 +78,12 @@ python scripts\run_agent.py --dataset sonar --budget 20
 Prints the final run, its test score and its score against the reference; every
 step is logged under `results\runs\`.
 
-Status (2026-12-15): the whole pipeline runs end to end. With Qwen2.5-0.5B-Instruct
-the agent is weak (few real trainings, repeated configs, mixed-up params).
+The first run of every model always uses its default params (the loop drops the
+agent's params and tells it so), so a bad first guess cannot rule out a good model.
+Scoring (`configs/scoring.yaml`): a score at or above the reference best gets 1.0
+whatever the model; otherwise tiers by correct model and closeness.
+
+Status (2026-12-15): the whole pipeline runs end to end. qwen3:4b-instruct scores
+1.0 on sonar, phoneme, concrete and kin8nm at budget 20 (validation scores). It still
+asks for configs it already tried (no budget cost, but wasted steps).
 Not built yet: baselines (random search, Optuna), experiment runner and plots.
