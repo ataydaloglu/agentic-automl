@@ -16,6 +16,7 @@ import pandas as pd
 @dataclass
 class ColumnMap:
     anonymous_to_original: dict[str, str]
+    original_order: list[str] | None = None  # column order of the user's table (for display)
 
 
 def anonymize_columns(X_train: pd.DataFrame, X_test: pd.DataFrame, seed: int = 0):
@@ -25,7 +26,7 @@ def anonymize_columns(X_train: pd.DataFrame, X_test: pd.DataFrame, seed: int = 0
     rename = dict(zip(original, names))
     X_tr = X_train[original].rename(columns=rename)
     X_te = X_test[original].rename(columns=rename)
-    return X_tr, X_te, ColumnMap(dict(zip(names, map(str, original))))
+    return X_tr, X_te, ColumnMap(dict(zip(names, map(str, original))), [str(c) for c in X_train.columns])
 
 
 def standardize_target(y_train: pd.Series, y_test: pd.Series):

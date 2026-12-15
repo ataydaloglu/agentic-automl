@@ -60,6 +60,31 @@ The LLM backend is chosen in `configs/llm.yaml`: by default `backend: ollama` wi
 `qwen3:4b-instruct` (`ollama pull qwen3:4b-instruct`). Qwen2.5-0.5B-Instruct via
 transformers is still available with `--backend transformers`.
 
+## Demo: the agent picks a model, then it predicts new points
+
+```
+python scripts/demo.py --dataset concrete_strength --budget 10 --row "cement=350,water=170,age=28"
+python scripts/demo.py --dataset phoneme --examples 4
+python scripts/demo.py --csv my_data.csv --target price --task regression
+```
+
+The data is split into train and test. The agent only sees the anonymous train split through CV scores, and
+each of its trainings is printed with its reason. Its final model is refit on the train split and saved as
+`results/runs/<run>/model.joblib`. The bundle holds the fitted pipeline plus the harness-side mappings back to
+the original column names, class labels and target units. The agent never sees these mappings. The demo then
+reports the test score in plain terms: macro F1 and accuracy, or R² with MAE/RMSE in the target's own units.
+It also predicts a few held-out test rows (prediction next to the true value) and an optional new point
+(`--row`, with original column names; missing columns are imputed). Demo runs write no manifest, so they do
+not appear in `results/experiments.csv`.
+
+Predicting later with a saved model:
+
+```
+python scripts/predict.py --model results/runs/<run>/model.joblib --csv new.csv --out predictions.csv
+python scripts/predict.py --model results/runs/<run>/model.joblib --row "cement=350,water=170,age=28"
+python scripts/predict.py --model results/runs/<run>/model.joblib --info
+```
+
 ## Experiment tracking
 
 Every agent run writes `results/runs/<run>/manifest.json`: the LLM and its settings, the

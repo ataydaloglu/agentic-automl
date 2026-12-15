@@ -18,6 +18,7 @@ class ToolContext:
     cache: RunCache = field(default_factory=RunCache)
     history: History = field(default_factory=History)
     final: dict[str, Any] | None = None   # set by finish (harness reads it for scoring)
+    final_pipeline: Any = field(default=None, repr=False)  # fitted on the train split by finish (harness only)
 
     @property
     def task(self) -> str:

@@ -30,6 +30,7 @@ def finish(ctx: ToolContext, run_id: Any = None) -> dict[str, Any]:
     d = ctx.data
     pipe = with_preprocessing(d.X_train, build_estimator(d.task, run.model, run.params, d.seed), d.task)
     test = score_on_test(pipe, d)
+    ctx.final_pipeline = pipe  # harness side: saved by the demo, never returned to the agent
     ctx.final = {"run_id": run.run_id, "model": run.model, "params": run.params,
                  "val_score": run.val_score, "test": test, "runs_used": ctx.budget.used}
     return ok(final_run_id=run.run_id, model=run.model, params=run.params, metric=ctx.metric,
