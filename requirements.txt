@@ -15,9 +15,10 @@ transformers==5.27.1
 accelerate==1.16.0
 bitsandbytes==0.51.0   # only used for 4/8-bit loading of larger models
 
-# LLM: Ollama backend (code kept, not used for now)
+# LLM: Ollama backend (default; the Ollama app itself is installed separately)
 ollama==0.6.5
 
-# not used yet: install when the baselines / plots are built
+# figures (scripts/make_figures.py)
+matplotlib==3.11.2
+# not used yet
 # optuna
-matplotlib  # figures (scripts/make_figures.py)

@@ -46,19 +46,29 @@ src/automl_agent/
 
 ## Setup
 
+From scratch on Windows (PowerShell), Python 3.14:
+
 ```
+git clone https://github.com/ataydaloglu/agentic-automl.git
+cd agentic-automl
 python -m venv .venv
 .venv\Scripts\activate
-pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cu128   # CUDA build
+pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cu128   # CUDA build (CPU build also works)
 pip install -r requirements.txt
-pytest -q tests
-python scripts\llm_smoke_test.py          # downloads Qwen/Qwen2.5-0.5B-Instruct into models\huggingface on first run
-python scripts\benchmark_datasets.py      # only to regenerate results\reference (datasets cache into data\raw)
+pytest -q tests                            # about 15 s, needs no LLM and no download
 ```
 
-The LLM backend is chosen in `configs/llm.yaml`: by default `backend: ollama` with
-`qwen3:4b-instruct` (`ollama pull qwen3:4b-instruct`). Qwen2.5-0.5B-Instruct via
-transformers is still available with `--backend transformers`.
+The agent's LLM runs in Ollama (https://ollama.com/download). Install it, keep it running, then once:
+
+```
+ollama pull qwen3:4b-instruct              # about 2.5 GB
+```
+
+Datasets download from OpenML on first use and are cached in `data\raw` (internet needed once).
+The reference scores (`results\reference`) are in the repo; `python scripts\benchmark_datasets.py`
+only regenerates them. The LLM backend is chosen in `configs/llm.yaml` (default `backend: ollama`,
+`qwen3:4b-instruct`). Qwen2.5-0.5B-Instruct via transformers is still available with
+`--backend transformers` (`python scripts\llm_smoke_test.py` downloads it into `models\huggingface`).
 
 ## Demo: the agent picks a model, then it predicts new points
 
@@ -119,7 +129,18 @@ agent's params and tells it so), so a bad first guess cannot rule out a good mod
 Scoring (`configs/scoring.yaml`): a score at or above the reference best gets 1.0
 whatever the model; otherwise tiers by correct model and closeness.
 
-Status (2026-12-15): the whole pipeline runs end to end. qwen3:4b-instruct scores
-1.0 on sonar, phoneme, concrete and kin8nm at budget 20 (validation scores). It still
-asks for configs it already tried (no budget cost, but wasted steps).
-Not built yet: baselines (random search, Optuna), experiment runner and plots.
+## Experiments, findings and figures
+
+```
+.\scripts\run_group.ps1 -Tag my-test -Budget 20                       # agent on sonar, phoneme, concrete, kin8nm
+.\scripts\run_group.ps1 -Tag my-test-nofb -Budget 20 -Flags "--no-feedback"
+python scripts\run_random_search.py --dataset sonar --budget 20         # 5 search seeds by default
+python scripts\make_figures.py                                          # results\figures\*.png
+python scripts\make_findings.py                                         # results\FINDINGS.md (tables + figures)
+```
+
+Useful `run_agent.py` flags: `--no-feedback`, `--no-defaults-first`, `--search-space wide`, `--overfit-hints`,
+`--temperature`, `--llm-seed`, `--backend transformers`. Every run adds a row to `results\experiments.csv`.
+
+Status (2026-12-15): the whole pipeline runs end to end, with the demo, random search baseline, experiment
+tracking and figures. Results and their reading are in `results/FINDINGS.md`.
