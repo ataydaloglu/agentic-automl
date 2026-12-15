@@ -1,0 +1,20 @@
+# LLM settings. `backend` picks which one the agent uses: ollama | transformers.
+backend: transformers   # for now only transformers + Qwen2.5-0.5B-Instruct (Atay's choice)
+
+# Shared generation settings (both backends)
+temperature: 0.2
+max_new_tokens: 1024
+think: false            # Qwen3 thinking mode; off for tool calls (faster, fewer format errors)
+
+# Note: the installed qwen3:4b is the Thinking-2507 build: it always reasons (even with think: false),
+# which makes replies slow and often cut off before the tool call. The Instruct-2507 build does not think.
+ollama:
+  model: qwen3:4b                 # switch to qwen3:4b-instruct once it is pulled
+  host: http://localhost:11434
+
+transformers:
+  model: Qwen/Qwen2.5-0.5B-Instruct    # ~1 GB, fits the 4 GB GPU at 16 bit; no thinking mode
+  cache_dir: models/huggingface   # relative to the project folder; weights stay inside the project
+  device: auto                    # auto | cuda | cpu
+  dtype: auto                     # auto | bfloat16 | float16 | float32
+  quantization: auto              # auto | 4bit | 8bit | none  (auto = 4bit when the GPU is too small)

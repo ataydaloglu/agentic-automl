@@ -1,0 +1,2789 @@
+{
+  "created_at": "2026-12-15T11:12:43+00:00",
+  "setup": {
+    "cv_folds": 5,
+    "cv_shuffle": true,
+    "seed": 0,
+    "cv_splitter": "StratifiedKFold (classification), KFold (regression)",
+    "subsample": "train_test_split with random_state=seed, stratified for classification",
+    "preprocessing": "numeric: median impute + StandardScaler; categorical: mode impute + OneHotEncoder; target not scaled",
+    "metrics": {
+      "classification": {
+        "f1_macro": "f1_macro",
+        "accuracy": "accuracy"
+      },
+      "regression": {
+        "r2": "r2",
+        "rmse": "neg_root_mean_squared_error"
+      }
+    },
+    "primary_metric": {
+      "classification": "f1_macro",
+      "regression": "r2"
+    },
+    "versions": {
+      "python": "3.14.8",
+      "numpy": "2.5.5",
+      "pandas": "3.1.2",
+      "scikit-learn": "1.10.0",
+      "xgboost": "3.4.1"
+    }
+  },
+  "datasets": {
+    "phoneme": {
+      "task": "classification",
+      "openml_id": 1489,
+      "max_rows": null,
+      "rows": 5404,
+      "features": 5,
+      "n_classes": 2,
+      "primary_metric": "f1_macro",
+      "best_model": "random_forest",
+      "worst_model": "logistic_regression",
+      "spread": 0.21612662795312843,
+      "models": {
+        "logistic_regression": {
+          "params": {
+            "C": "deprecated",
+            "alpha": 1.0,
+            "class_weight": null,
+            "dual": "deprecated",
+            "fit_intercept": true,
+            "intercept_scaling": "deprecated",
+            "l1_ratio": 0.0,
+            "max_iter": 2000,
+            "random_state": null,
+            "solver": "auto",
+            "tol": 0.0001,
+            "verbose": 0,
+            "warm_start": false
+          },
+          "fit_time_s": 0.048,
+          "val": {
+            "f1_macro": {
+              "mean": 0.6766449754847509,
+              "std": 0.021374903312070467
+            },
+            "accuracy": {
+              "mean": 0.7499962311988213,
+              "std": 0.015079746774927358
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 0.6775673749823407,
+              "std": 0.006120845320261215
+            },
+            "accuracy": {
+              "mean": 0.7510175442200496,
+              "std": 0.00408228769839174
+            }
+          }
+        },
+        "knn": {
+          "params": {
+            "algorithm": "auto",
+            "leaf_size": 30,
+            "metric": "minkowski",
+            "metric_params": null,
+            "n_jobs": null,
+            "n_neighbors": 5,
+            "p": 2,
+            "weights": "uniform"
+          },
+          "fit_time_s": 0.033,
+          "val": {
+            "f1_macro": {
+              "mean": 0.8478863004891574,
+              "std": 0.01172211507968379
+            },
+            "accuracy": {
+              "mean": 0.8762025901942646,
+              "std": 0.007969702229585849
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 0.9026915191929274,
+              "std": 0.00280054139443565
+            },
+            "accuracy": {
+              "mean": 0.9206605568862033,
+              "std": 0.002329207003631979
+            }
+          }
+        },
+        "svm": {
+          "params": {
+            "C": 1.0,
+            "break_ties": false,
+            "cache_size": 200,
+            "class_weight": null,
+            "coef0": 0.0,
+            "decision_function_shape": "ovr",
+            "degree": 3,
+            "gamma": "scale",
+            "kernel": "rbf",
+            "max_iter": -1,
+            "probability": "deprecated",
+            "random_state": 0,
+            "shrinking": true,
+            "tol": 0.001,
+            "verbose": false
+          },
+          "fit_time_s": 0.882,
+          "val": {
+            "f1_macro": {
+              "mean": 0.8110694863116675,
+              "std": 0.01317819393067042
+            },
+            "accuracy": {
+              "mean": 0.8438174529756399,
+              "std": 0.009950887996216344
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 0.8231394762615869,
+              "std": 0.002209573079797809
+            },
+            "accuracy": {
+              "mean": 0.8538119684676098,
+              "std": 0.00202349491840919
+            }
+          }
+        },
+        "random_forest": {
+          "params": {
+            "bootstrap": true,
+            "categorical_features": null,
+            "ccp_alpha": 0.0,
+            "class_weight": null,
+            "criterion": "gini",
+            "max_depth": null,
+            "max_features": "sqrt",
+            "max_leaf_nodes": null,
+            "max_samples": null,
+            "min_impurity_decrease": 0.0,
+            "min_samples_leaf": 1,
+            "min_samples_split": 2,
+            "min_weight_fraction_leaf": 0.0,
+            "monotonic_cst": null,
+            "n_estimators": 100,
+            "n_jobs": -1,
+            "oob_score": false,
+            "random_state": 0,
+            "verbose": 0,
+            "warm_start": false
+          },
+          "fit_time_s": 0.744,
+          "val": {
+            "f1_macro": {
+              "mean": 0.8927716034378793,
+              "std": 0.004963084879447386
+            },
+            "accuracy": {
+              "mean": 0.9119159214718883,
+              "std": 0.004682196064928821
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 0.9999442140749709,
+              "std": 0.00011157185005830073
+            },
+            "accuracy": {
+              "mean": 0.9999537358315983,
+              "std": 9.252833680313266e-05
+            }
+          }
+        },
+        "gradient_boosting": {
+          "params": {
+            "ccp_alpha": 0.0,
+            "criterion": "deprecated",
+            "init": null,
+            "learning_rate": 0.1,
+            "loss": "log_loss",
+            "max_depth": 3,
+            "max_features": null,
+            "max_leaf_nodes": null,
+            "min_impurity_decrease": 0.0,
+            "min_samples_leaf": 1,
+            "min_samples_split": 2,
+            "min_weight_fraction_leaf": 0.0,
+            "n_estimators": 100,
+            "n_iter_no_change": null,
+            "random_state": 0,
+            "subsample": 1.0,
+            "tol": 0.0001,
+            "validation_fraction": 0.1,
+            "verbose": 0,
+            "warm_start": false
+          },
+          "fit_time_s": 2.158,
+          "val": {
+            "f1_macro": {
+              "mean": 0.8205926276677117,
+              "std": 0.006843600882210177
+            },
+            "accuracy": {
+              "mean": 0.8541819988350978,
+              "std": 0.005632056978690193
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 0.8691855675963284,
+              "std": 0.003072051789385262
+            },
+            "accuracy": {
+              "mean": 0.8932733782236998,
+              "std": 0.0023761536933322243
+            }
+          }
+        },
+        "xgboost": {
+          "params": {
+            "objective": "binary:logistic",
+            "base_score": null,
+            "booster": null,
+            "callbacks": null,
+            "colsample_bylevel": null,
+            "colsample_bynode": null,
+            "colsample_bytree": null,
+            "device": null,
+            "early_stopping_rounds": null,
+            "enable_categorical": true,
+            "eval_metric": null,
+            "feature_types": null,
+            "feature_weights": null,
+            "gamma": null,
+            "grow_policy": null,
+            "importance_type": null,
+            "interaction_constraints": null,
+            "learning_rate": null,
+            "max_bin": null,
+            "max_cat_threshold": null,
+            "max_cat_to_onehot": null,
+            "max_delta_step": null,
+            "max_depth": null,
+            "max_leaves": null,
+            "min_child_weight": null,
+            "missing": null,
+            "monotone_constraints": null,
+            "multi_strategy": null,
+            "n_estimators": null,
+            "n_jobs": -1,
+            "num_parallel_tree": null,
+            "random_state": 0,
+            "reg_alpha": null,
+            "reg_lambda": null,
+            "sampling_method": null,
+            "scale_pos_weight": null,
+            "subsample": null,
+            "tree_method": null,
+            "validate_parameters": null,
+            "verbosity": 0
+          },
+          "fit_time_s": 0.402,
+          "val": {
+            "f1_macro": {
+              "mean": 0.875885485102334,
+              "std": 0.005191855838825348
+            },
+            "accuracy": {
+              "mean": 0.8974819268852571,
+              "std": 0.004024142175919385
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 0.9939688398495736,
+              "std": 0.0010112706133416538
+            },
+            "accuracy": {
+              "mean": 0.9950037586961977,
+              "std": 0.0008348894026595908
+            }
+          }
+        }
+      }
+    },
+    "magic_telescope": {
+      "task": "classification",
+      "openml_id": 1120,
+      "max_rows": 5000,
+      "rows": 5000,
+      "features": 10,
+      "n_classes": 2,
+      "primary_metric": "f1_macro",
+      "best_model": "xgboost",
+      "worst_model": "logistic_regression",
+      "spread": 0.08364034513591623,
+      "models": {
+        "logistic_regression": {
+          "params": {
+            "C": "deprecated",
+            "alpha": 1.0,
+            "class_weight": null,
+            "dual": "deprecated",
+            "fit_intercept": true,
+            "intercept_scaling": "deprecated",
+            "l1_ratio": 0.0,
+            "max_iter": 2000,
+            "random_state": null,
+            "solver": "auto",
+            "tol": 0.0001,
+            "verbose": 0,
+            "warm_start": false
+          },
+          "fit_time_s": 0.065,
+          "val": {
+            "f1_macro": {
+              "mean": 0.758987967106834,
+              "std": 0.012642922561355067
+            },
+            "accuracy": {
+              "mean": 0.793,
+              "std": 0.009591663046625447
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 0.7610520033051094,
+              "std": 0.002031780494189863
+            },
+            "accuracy": {
+              "mean": 0.7948000000000001,
+              "std": 0.0016077935190813807
+            }
+          }
+        },
+        "knn": {
+          "params": {
+            "algorithm": "auto",
+            "leaf_size": 30,
+            "metric": "minkowski",
+            "metric_params": null,
+            "n_jobs": null,
+            "n_neighbors": 5,
+            "p": 2,
+            "weights": "uniform"
+          },
+          "fit_time_s": 0.04,
+          "val": {
+            "f1_macro": {
+              "mean": 0.7850458680608228,
+              "std": 0.005621832648382007
+            },
+            "accuracy": {
+              "mean": 0.8187999999999999,
+              "std": 0.004166533331199899
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 0.8476181315627562,
+              "std": 0.002379824879704347
+            },
+            "accuracy": {
+              "mean": 0.8695499999999999,
+              "std": 0.0019836834424877465
+            }
+          }
+        },
+        "svm": {
+          "params": {
+            "C": 1.0,
+            "break_ties": false,
+            "cache_size": 200,
+            "class_weight": null,
+            "coef0": 0.0,
+            "decision_function_shape": "ovr",
+            "degree": 3,
+            "gamma": "scale",
+            "kernel": "rbf",
+            "max_iter": -1,
+            "probability": "deprecated",
+            "random_state": 0,
+            "shrinking": true,
+            "tol": 0.001,
+            "verbose": false
+          },
+          "fit_time_s": 0.865,
+          "val": {
+            "f1_macro": {
+              "mean": 0.8337093797779869,
+              "std": 0.012259624626210736
+            },
+            "accuracy": {
+              "mean": 0.8575999999999999,
+              "std": 0.009156418513807685
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 0.8463804814628835,
+              "std": 0.004460010851483402
+            },
+            "accuracy": {
+              "mean": 0.8682000000000001,
+              "std": 0.0035545745174352518
+            }
+          }
+        },
+        "random_forest": {
+          "params": {
+            "bootstrap": true,
+            "categorical_features": null,
+            "ccp_alpha": 0.0,
+            "class_weight": null,
+            "criterion": "gini",
+            "max_depth": null,
+            "max_features": "sqrt",
+            "max_leaf_nodes": null,
+            "max_samples": null,
+            "min_impurity_decrease": 0.0,
+            "min_samples_leaf": 1,
+            "min_samples_split": 2,
+            "min_weight_fraction_leaf": 0.0,
+            "monotonic_cst": null,
+            "n_estimators": 100,
+            "n_jobs": -1,
+            "oob_score": false,
+            "random_state": 0,
+            "verbose": 0,
+            "warm_start": false
+          },
+          "fit_time_s": 0.884,
+          "val": {
+            "f1_macro": {
+              "mean": 0.8420772657569513,
+              "std": 0.008288650836850523
+            },
+            "accuracy": {
+              "mean": 0.8615999999999999,
+              "std": 0.006621178142898746
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 0.9999451539354212,
+              "std": 0.00010969212915781234
+            },
+            "accuracy": {
+              "mean": 0.9999499999999999,
+              "std": 9.999999999998899e-05
+            }
+          }
+        },
+        "gradient_boosting": {
+          "params": {
+            "ccp_alpha": 0.0,
+            "criterion": "deprecated",
+            "init": null,
+            "learning_rate": 0.1,
+            "loss": "log_loss",
+            "max_depth": 3,
+            "max_features": null,
+            "max_leaf_nodes": null,
+            "min_impurity_decrease": 0.0,
+            "min_samples_leaf": 1,
+            "min_samples_split": 2,
+            "min_weight_fraction_leaf": 0.0,
+            "n_estimators": 100,
+            "n_iter_no_change": null,
+            "random_state": 0,
+            "subsample": 1.0,
+            "tol": 0.0001,
+            "validation_fraction": 0.1,
+            "verbose": 0,
+            "warm_start": false
+          },
+          "fit_time_s": 3.791,
+          "val": {
+            "f1_macro": {
+              "mean": 0.8396648749546038,
+              "std": 0.008657227472597775
+            },
+            "accuracy": {
+              "mean": 0.8604,
+              "std": 0.006887670143089032
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 0.8841700096133189,
+              "std": 0.0027245250079156506
+            },
+            "accuracy": {
+              "mean": 0.89865,
+              "std": 0.0023270152556440007
+            }
+          }
+        },
+        "xgboost": {
+          "params": {
+            "objective": "binary:logistic",
+            "base_score": null,
+            "booster": null,
+            "callbacks": null,
+            "colsample_bylevel": null,
+            "colsample_bynode": null,
+            "colsample_bytree": null,
+            "device": null,
+            "early_stopping_rounds": null,
+            "enable_categorical": true,
+            "eval_metric": null,
+            "feature_types": null,
+            "feature_weights": null,
+            "gamma": null,
+            "grow_policy": null,
+            "importance_type": null,
+            "interaction_constraints": null,
+            "learning_rate": null,
+            "max_bin": null,
+            "max_cat_threshold": null,
+            "max_cat_to_onehot": null,
+            "max_delta_step": null,
+            "max_depth": null,
+            "max_leaves": null,
+            "min_child_weight": null,
+            "missing": null,
+            "monotone_constraints": null,
+            "multi_strategy": null,
+            "n_estimators": null,
+            "n_jobs": -1,
+            "num_parallel_tree": null,
+            "random_state": 0,
+            "reg_alpha": null,
+            "reg_lambda": null,
+            "sampling_method": null,
+            "scale_pos_weight": null,
+            "subsample": null,
+            "tree_method": null,
+            "validate_parameters": null,
+            "verbosity": 0
+          },
+          "fit_time_s": 0.386,
+          "val": {
+            "f1_macro": {
+              "mean": 0.8426283122427503,
+              "std": 0.010638569825355921
+            },
+            "accuracy": {
+              "mean": 0.8603999999999999,
+              "std": 0.008867919710958154
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 0.9992867860409985,
+              "std": 0.000372338163722297
+            },
+            "accuracy": {
+              "mean": 0.9993500000000001,
+              "std": 0.0003391164991562719
+            }
+          }
+        }
+      }
+    },
+    "steel_plates_fault": {
+      "task": "classification",
+      "openml_id": 40982,
+      "max_rows": null,
+      "rows": 1941,
+      "features": 27,
+      "n_classes": 7,
+      "primary_metric": "f1_macro",
+      "best_model": "xgboost",
+      "worst_model": "logistic_regression",
+      "spread": 0.10130513276660769,
+      "models": {
+        "logistic_regression": {
+          "params": {
+            "C": "deprecated",
+            "alpha": 1.0,
+            "class_weight": null,
+            "dual": "deprecated",
+            "fit_intercept": true,
+            "intercept_scaling": "deprecated",
+            "l1_ratio": 0.0,
+            "max_iter": 2000,
+            "random_state": null,
+            "solver": "auto",
+            "tol": 0.0001,
+            "verbose": 0,
+            "warm_start": false
+          },
+          "fit_time_s": 0.306,
+          "val": {
+            "f1_macro": {
+              "mean": 0.7130938791932759,
+              "std": 0.040306990497664064
+            },
+            "accuracy": {
+              "mean": 0.7094095354199241,
+              "std": 0.02683077531567165
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 0.7459483363958936,
+              "std": 0.008689373791559978
+            },
+            "accuracy": {
+              "mean": 0.7367321977416507,
+              "std": 0.00764228394915089
+            }
+          }
+        },
+        "knn": {
+          "params": {
+            "algorithm": "auto",
+            "leaf_size": 30,
+            "metric": "minkowski",
+            "metric_params": null,
+            "n_jobs": null,
+            "n_neighbors": 5,
+            "p": 2,
+            "weights": "uniform"
+          },
+          "fit_time_s": 0.038,
+          "val": {
+            "f1_macro": {
+              "mean": 0.748956190982903,
+              "std": 0.017045231139655934
+            },
+            "accuracy": {
+              "mean": 0.7398338324543503,
+              "std": 0.0138397394513872
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 0.8232917688748671,
+              "std": 0.007634262680271932
+            },
+            "accuracy": {
+              "mean": 0.8123395191216203,
+              "std": 0.006856267512724887
+            }
+          }
+        },
+        "svm": {
+          "params": {
+            "C": 1.0,
+            "break_ties": false,
+            "cache_size": 200,
+            "class_weight": null,
+            "coef0": 0.0,
+            "decision_function_shape": "ovr",
+            "degree": 3,
+            "gamma": "scale",
+            "kernel": "rbf",
+            "max_iter": -1,
+            "probability": "deprecated",
+            "random_state": 0,
+            "shrinking": true,
+            "tol": 0.001,
+            "verbose": false
+          },
+          "fit_time_s": 0.272,
+          "val": {
+            "f1_macro": {
+              "mean": 0.7698619261109625,
+              "std": 0.028259990194646912
+            },
+            "accuracy": {
+              "mean": 0.7573370789494607,
+              "std": 0.02175785810771668
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 0.8152300343398828,
+              "std": 0.014821206972131165
+            },
+            "accuracy": {
+              "mean": 0.7999736127614658,
+              "std": 0.010518765218015964
+            }
+          }
+        },
+        "random_forest": {
+          "params": {
+            "bootstrap": true,
+            "categorical_features": null,
+            "ccp_alpha": 0.0,
+            "class_weight": null,
+            "criterion": "gini",
+            "max_depth": null,
+            "max_features": "sqrt",
+            "max_leaf_nodes": null,
+            "max_samples": null,
+            "min_impurity_decrease": 0.0,
+            "min_samples_leaf": 1,
+            "min_samples_split": 2,
+            "min_weight_fraction_leaf": 0.0,
+            "monotonic_cst": null,
+            "n_estimators": 100,
+            "n_jobs": -1,
+            "oob_score": false,
+            "random_state": 0,
+            "verbose": 0,
+            "warm_start": false
+          },
+          "fit_time_s": 0.768,
+          "val": {
+            "f1_macro": {
+              "mean": 0.7942734410833248,
+              "std": 0.03229796330341356
+            },
+            "accuracy": {
+              "mean": 0.7763959928974637,
+              "std": 0.021907219851177457
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 1.0,
+              "std": 0.0
+            },
+            "accuracy": {
+              "mean": 1.0,
+              "std": 0.0
+            }
+          }
+        },
+        "gradient_boosting": {
+          "params": {
+            "ccp_alpha": 0.0,
+            "criterion": "deprecated",
+            "init": null,
+            "learning_rate": 0.1,
+            "loss": "log_loss",
+            "max_depth": 3,
+            "max_features": null,
+            "max_leaf_nodes": null,
+            "min_impurity_decrease": 0.0,
+            "min_samples_leaf": 1,
+            "min_samples_split": 2,
+            "min_weight_fraction_leaf": 0.0,
+            "n_estimators": 100,
+            "n_iter_no_change": null,
+            "random_state": 0,
+            "subsample": 1.0,
+            "tol": 0.0001,
+            "validation_fraction": 0.1,
+            "verbose": 0,
+            "warm_start": false
+          },
+          "fit_time_s": 17.506,
+          "val": {
+            "f1_macro": {
+              "mean": 0.8059504236323214,
+              "std": 0.028758669941465958
+            },
+            "accuracy": {
+              "mean": 0.7872141096652798,
+              "std": 0.030096416095073082
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 0.9834505633753677,
+              "std": 0.002504017017840407
+            },
+            "accuracy": {
+              "mean": 0.9737255295703029,
+              "std": 0.0036021121036598426
+            }
+          }
+        },
+        "xgboost": {
+          "params": {
+            "objective": "binary:logistic",
+            "base_score": null,
+            "booster": null,
+            "callbacks": null,
+            "colsample_bylevel": null,
+            "colsample_bynode": null,
+            "colsample_bytree": null,
+            "device": null,
+            "early_stopping_rounds": null,
+            "enable_categorical": true,
+            "eval_metric": null,
+            "feature_types": null,
+            "feature_weights": null,
+            "gamma": null,
+            "grow_policy": null,
+            "importance_type": null,
+            "interaction_constraints": null,
+            "learning_rate": null,
+            "max_bin": null,
+            "max_cat_threshold": null,
+            "max_cat_to_onehot": null,
+            "max_delta_step": null,
+            "max_depth": null,
+            "max_leaves": null,
+            "min_child_weight": null,
+            "missing": null,
+            "monotone_constraints": null,
+            "multi_strategy": null,
+            "n_estimators": null,
+            "n_jobs": -1,
+            "num_parallel_tree": null,
+            "random_state": 0,
+            "reg_alpha": null,
+            "reg_lambda": null,
+            "sampling_method": null,
+            "scale_pos_weight": null,
+            "subsample": null,
+            "tree_method": null,
+            "validate_parameters": null,
+            "verbosity": 0
+          },
+          "fit_time_s": 1.779,
+          "val": {
+            "f1_macro": {
+              "mean": 0.8143990119598836,
+              "std": 0.03162421891210317
+            },
+            "accuracy": {
+              "mean": 0.7995839185858532,
+              "std": 0.025459676324224457
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 1.0,
+              "std": 0.0
+            },
+            "accuracy": {
+              "mean": 1.0,
+              "std": 0.0
+            }
+          }
+        }
+      }
+    },
+    "sonar": {
+      "task": "classification",
+      "openml_id": 40,
+      "max_rows": null,
+      "rows": 208,
+      "features": 60,
+      "n_classes": 2,
+      "primary_metric": "f1_macro",
+      "best_model": "xgboost",
+      "worst_model": "logistic_regression",
+      "spread": 0.12972733504453238,
+      "models": {
+        "logistic_regression": {
+          "params": {
+            "C": "deprecated",
+            "alpha": 1.0,
+            "class_weight": null,
+            "dual": "deprecated",
+            "fit_intercept": true,
+            "intercept_scaling": "deprecated",
+            "l1_ratio": 0.0,
+            "max_iter": 2000,
+            "random_state": null,
+            "solver": "auto",
+            "tol": 0.0001,
+            "verbose": 0,
+            "warm_start": false
+          },
+          "fit_time_s": 0.068,
+          "val": {
+            "f1_macro": {
+              "mean": 0.7283235523604584,
+              "std": 0.05185106654274692
+            },
+            "accuracy": {
+              "mean": 0.7308943089430894,
+              "std": 0.050154317041706774
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 0.9396832576596166,
+              "std": 0.015537316498760941
+            },
+            "accuracy": {
+              "mean": 0.9399393983118101,
+              "std": 0.015501714347890267
+            }
+          }
+        },
+        "knn": {
+          "params": {
+            "algorithm": "auto",
+            "leaf_size": 30,
+            "metric": "minkowski",
+            "metric_params": null,
+            "n_jobs": null,
+            "n_neighbors": 5,
+            "p": 2,
+            "weights": "uniform"
+          },
+          "fit_time_s": 0.026,
+          "val": {
+            "f1_macro": {
+              "mean": 0.8101835278543561,
+              "std": 0.06830321330420253
+            },
+            "accuracy": {
+              "mean": 0.8176538908246226,
+              "std": 0.06492440250231146
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 0.8975635511446217,
+              "std": 0.014525773479913207
+            },
+            "accuracy": {
+              "mean": 0.8990404732703267,
+              "std": 0.014416476082730936
+            }
+          }
+        },
+        "svm": {
+          "params": {
+            "C": 1.0,
+            "break_ties": false,
+            "cache_size": 200,
+            "class_weight": null,
+            "coef0": 0.0,
+            "decision_function_shape": "ovr",
+            "degree": 3,
+            "gamma": "scale",
+            "kernel": "rbf",
+            "max_iter": -1,
+            "probability": "deprecated",
+            "random_state": 0,
+            "shrinking": true,
+            "tol": 0.001,
+            "verbose": false
+          },
+          "fit_time_s": 0.031,
+          "val": {
+            "f1_macro": {
+              "mean": 0.8428565710989322,
+              "std": 0.06118231202023374
+            },
+            "accuracy": {
+              "mean": 0.8465737514518002,
+              "std": 0.056749636163717254
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 0.9855459437610021,
+              "std": 0.004796832805481205
+            },
+            "accuracy": {
+              "mean": 0.9855854555948345,
+              "std": 0.004786995403078999
+            }
+          }
+        },
+        "random_forest": {
+          "params": {
+            "bootstrap": true,
+            "categorical_features": null,
+            "ccp_alpha": 0.0,
+            "class_weight": null,
+            "criterion": "gini",
+            "max_depth": null,
+            "max_features": "sqrt",
+            "max_leaf_nodes": null,
+            "max_samples": null,
+            "min_impurity_decrease": 0.0,
+            "min_samples_leaf": 1,
+            "min_samples_split": 2,
+            "min_weight_fraction_leaf": 0.0,
+            "monotonic_cst": null,
+            "n_estimators": 100,
+            "n_jobs": -1,
+            "oob_score": false,
+            "random_state": 0,
+            "verbose": 0,
+            "warm_start": false
+          },
+          "fit_time_s": 0.603,
+          "val": {
+            "f1_macro": {
+              "mean": 0.8353212307718602,
+              "std": 0.05923583405311924
+            },
+            "accuracy": {
+              "mean": 0.8415795586527294,
+              "std": 0.05287219656139022
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 1.0,
+              "std": 0.0
+            },
+            "accuracy": {
+              "mean": 1.0,
+              "std": 0.0
+            }
+          }
+        },
+        "gradient_boosting": {
+          "params": {
+            "ccp_alpha": 0.0,
+            "criterion": "deprecated",
+            "init": null,
+            "learning_rate": 0.1,
+            "loss": "log_loss",
+            "max_depth": 3,
+            "max_features": null,
+            "max_leaf_nodes": null,
+            "min_impurity_decrease": 0.0,
+            "min_samples_leaf": 1,
+            "min_samples_split": 2,
+            "min_weight_fraction_leaf": 0.0,
+            "n_estimators": 100,
+            "n_iter_no_change": null,
+            "random_state": 0,
+            "subsample": 1.0,
+            "tol": 0.0001,
+            "validation_fraction": 0.1,
+            "verbose": 0,
+            "warm_start": false
+          },
+          "fit_time_s": 0.759,
+          "val": {
+            "f1_macro": {
+              "mean": 0.8214330003774162,
+              "std": 0.06456188606841565
+            },
+            "accuracy": {
+              "mean": 0.8268292682926829,
+              "std": 0.059554140879762456
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 1.0,
+              "std": 0.0
+            },
+            "accuracy": {
+              "mean": 1.0,
+              "std": 0.0
+            }
+          }
+        },
+        "xgboost": {
+          "params": {
+            "objective": "binary:logistic",
+            "base_score": null,
+            "booster": null,
+            "callbacks": null,
+            "colsample_bylevel": null,
+            "colsample_bynode": null,
+            "colsample_bytree": null,
+            "device": null,
+            "early_stopping_rounds": null,
+            "enable_categorical": true,
+            "eval_metric": null,
+            "feature_types": null,
+            "feature_weights": null,
+            "gamma": null,
+            "grow_policy": null,
+            "importance_type": null,
+            "interaction_constraints": null,
+            "learning_rate": null,
+            "max_bin": null,
+            "max_cat_threshold": null,
+            "max_cat_to_onehot": null,
+            "max_delta_step": null,
+            "max_depth": null,
+            "max_leaves": null,
+            "min_child_weight": null,
+            "missing": null,
+            "monotone_constraints": null,
+            "multi_strategy": null,
+            "n_estimators": null,
+            "n_jobs": -1,
+            "num_parallel_tree": null,
+            "random_state": 0,
+            "reg_alpha": null,
+            "reg_lambda": null,
+            "sampling_method": null,
+            "scale_pos_weight": null,
+            "subsample": null,
+            "tree_method": null,
+            "validate_parameters": null,
+            "verbosity": 0
+          },
+          "fit_time_s": 0.199,
+          "val": {
+            "f1_macro": {
+              "mean": 0.8580508874049908,
+              "std": 0.04758285979948739
+            },
+            "accuracy": {
+              "mean": 0.8606271777003485,
+              "std": 0.046027333845375995
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 1.0,
+              "std": 0.0
+            },
+            "accuracy": {
+              "mean": 1.0,
+              "std": 0.0
+            }
+          }
+        }
+      }
+    },
+    "wall_robot_navigation": {
+      "task": "classification",
+      "openml_id": 1497,
+      "max_rows": null,
+      "rows": 5456,
+      "features": 24,
+      "n_classes": 4,
+      "primary_metric": "f1_macro",
+      "best_model": "xgboost",
+      "worst_model": "logistic_regression",
+      "spread": 0.33759962364193863,
+      "models": {
+        "logistic_regression": {
+          "params": {
+            "C": "deprecated",
+            "alpha": 1.0,
+            "class_weight": null,
+            "dual": "deprecated",
+            "fit_intercept": true,
+            "intercept_scaling": "deprecated",
+            "l1_ratio": 0.0,
+            "max_iter": 2000,
+            "random_state": null,
+            "solver": "auto",
+            "tol": 0.0001,
+            "verbose": 0,
+            "warm_start": false
+          },
+          "fit_time_s": 0.255,
+          "val": {
+            "f1_macro": {
+              "mean": 0.6593429525672299,
+              "std": 0.016081100398634383
+            },
+            "accuracy": {
+              "mean": 0.7023482170136616,
+              "std": 0.011511915777102652
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 0.6682589081776736,
+              "std": 0.003441381340380632
+            },
+            "accuracy": {
+              "mean": 0.7093112028751328,
+              "std": 0.004148751081912815
+            }
+          }
+        },
+        "knn": {
+          "params": {
+            "algorithm": "auto",
+            "leaf_size": 30,
+            "metric": "minkowski",
+            "metric_params": null,
+            "n_jobs": null,
+            "n_neighbors": 5,
+            "p": 2,
+            "weights": "uniform"
+          },
+          "fit_time_s": 0.052,
+          "val": {
+            "f1_macro": {
+              "mean": 0.858028470386358,
+              "std": 0.008420734090699501
+            },
+            "accuracy": {
+              "mean": 0.8610711012177557,
+              "std": 0.010206381464889565
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 0.9061914185549022,
+              "std": 0.004305938423131408
+            },
+            "accuracy": {
+              "mean": 0.9080372473733336,
+              "std": 0.0033568162483548106
+            }
+          }
+        },
+        "svm": {
+          "params": {
+            "C": 1.0,
+            "break_ties": false,
+            "cache_size": 200,
+            "class_weight": null,
+            "coef0": 0.0,
+            "decision_function_shape": "ovr",
+            "degree": 3,
+            "gamma": "scale",
+            "kernel": "rbf",
+            "max_iter": -1,
+            "probability": "deprecated",
+            "random_state": 0,
+            "shrinking": true,
+            "tol": 0.001,
+            "verbose": false
+          },
+          "fit_time_s": 1.309,
+          "val": {
+            "f1_macro": {
+              "mean": 0.878654900147203,
+              "std": 0.008111631929255732
+            },
+            "accuracy": {
+              "mean": 0.8828807458963279,
+              "std": 0.005176122701775593
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 0.9090304406089853,
+              "std": 0.0023630338074148477
+            },
+            "accuracy": {
+              "mean": 0.9118861601166683,
+              "std": 0.002481360023196791
+            }
+          }
+        },
+        "random_forest": {
+          "params": {
+            "bootstrap": true,
+            "categorical_features": null,
+            "ccp_alpha": 0.0,
+            "class_weight": null,
+            "criterion": "gini",
+            "max_depth": null,
+            "max_features": "sqrt",
+            "max_leaf_nodes": null,
+            "max_samples": null,
+            "min_impurity_decrease": 0.0,
+            "min_samples_leaf": 1,
+            "min_samples_split": 2,
+            "min_weight_fraction_leaf": 0.0,
+            "monotonic_cst": null,
+            "n_estimators": 100,
+            "n_jobs": -1,
+            "oob_score": false,
+            "random_state": 0,
+            "verbose": 0,
+            "warm_start": false
+          },
+          "fit_time_s": 0.848,
+          "val": {
+            "f1_macro": {
+              "mean": 0.9905177438012662,
+              "std": 0.0055814057158331
+            },
+            "accuracy": {
+              "mean": 0.9932184070130908,
+              "std": 0.0029899720487881463
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 1.0,
+              "std": 0.0
+            },
+            "accuracy": {
+              "mean": 1.0,
+              "std": 0.0
+            }
+          }
+        },
+        "gradient_boosting": {
+          "params": {
+            "ccp_alpha": 0.0,
+            "criterion": "deprecated",
+            "init": null,
+            "learning_rate": 0.1,
+            "loss": "log_loss",
+            "max_depth": 3,
+            "max_features": null,
+            "max_leaf_nodes": null,
+            "min_impurity_decrease": 0.0,
+            "min_samples_leaf": 1,
+            "min_samples_split": 2,
+            "min_weight_fraction_leaf": 0.0,
+            "n_estimators": 100,
+            "n_iter_no_change": null,
+            "random_state": 0,
+            "subsample": 1.0,
+            "tol": 0.0001,
+            "validation_fraction": 0.1,
+            "verbose": 0,
+            "warm_start": false
+          },
+          "fit_time_s": 29.594,
+          "val": {
+            "f1_macro": {
+              "mean": 0.995887726933417,
+              "std": 0.003982830523968822
+            },
+            "accuracy": {
+              "mean": 0.9974338829517564,
+              "std": 0.0021221760468657504
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 1.0,
+              "std": 0.0
+            },
+            "accuracy": {
+              "mean": 1.0,
+              "std": 0.0
+            }
+          }
+        },
+        "xgboost": {
+          "params": {
+            "objective": "binary:logistic",
+            "base_score": null,
+            "booster": null,
+            "callbacks": null,
+            "colsample_bylevel": null,
+            "colsample_bynode": null,
+            "colsample_bytree": null,
+            "device": null,
+            "early_stopping_rounds": null,
+            "enable_categorical": true,
+            "eval_metric": null,
+            "feature_types": null,
+            "feature_weights": null,
+            "gamma": null,
+            "grow_policy": null,
+            "importance_type": null,
+            "interaction_constraints": null,
+            "learning_rate": null,
+            "max_bin": null,
+            "max_cat_threshold": null,
+            "max_cat_to_onehot": null,
+            "max_delta_step": null,
+            "max_depth": null,
+            "max_leaves": null,
+            "min_child_weight": null,
+            "missing": null,
+            "monotone_constraints": null,
+            "multi_strategy": null,
+            "n_estimators": null,
+            "n_jobs": -1,
+            "num_parallel_tree": null,
+            "random_state": 0,
+            "reg_alpha": null,
+            "reg_lambda": null,
+            "sampling_method": null,
+            "scale_pos_weight": null,
+            "subsample": null,
+            "tree_method": null,
+            "validate_parameters": null,
+            "verbosity": 0
+          },
+          "fit_time_s": 0.817,
+          "val": {
+            "f1_macro": {
+              "mean": 0.9969425762091685,
+              "std": 0.0017343498515447267
+            },
+            "accuracy": {
+              "mean": 0.9974342186991134,
+              "std": 0.001346559384563469
+            }
+          },
+          "train": {
+            "f1_macro": {
+              "mean": 1.0,
+              "std": 0.0
+            },
+            "accuracy": {
+              "mean": 1.0,
+              "std": 0.0
+            }
+          }
+        }
+      }
+    },
+    "airfoil_self_noise": {
+      "task": "regression",
+      "openml_id": 44957,
+      "max_rows": null,
+      "rows": 1503,
+      "features": 5,
+      "n_classes": null,
+      "primary_metric": "r2",
+      "best_model": "xgboost",
+      "worst_model": "ridge",
+      "spread": 0.4420850330743368,
+      "models": {
+        "ridge": {
+          "params": {
+            "alpha": 1.0,
+            "copy_X": true,
+            "fit_intercept": true,
+            "max_iter": null,
+            "positive": false,
+            "random_state": null,
+            "solver": "auto",
+            "tol": 0.0001
+          },
+          "fit_time_s": 0.036,
+          "val": {
+            "r2": {
+              "mean": 0.5092331474867289,
+              "std": 0.0408907344187255
+            },
+            "rmse": {
+              "mean": 4.825105406617312,
+              "std": 0.24629645815715306
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": 0.5164397680499832,
+              "std": 0.009892806420491436
+            },
+            "rmse": {
+              "mean": 4.795262485942016,
+              "std": 0.06086588985214908
+            }
+          }
+        },
+        "knn": {
+          "params": {
+            "algorithm": "auto",
+            "leaf_size": 30,
+            "metric": "minkowski",
+            "metric_params": null,
+            "n_jobs": null,
+            "n_neighbors": 5,
+            "p": 2,
+            "weights": "uniform"
+          },
+          "fit_time_s": 0.023,
+          "val": {
+            "r2": {
+              "mean": 0.7962666964933851,
+              "std": 0.018821318625944543
+            },
+            "rmse": {
+              "mean": 3.1069431969082038,
+              "std": 0.13898062877840855
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": 0.878949294627953,
+              "std": 0.004159228196452042
+            },
+            "rmse": {
+              "mean": 2.398957320271679,
+              "std": 0.04279088010095607
+            }
+          }
+        },
+        "svm": {
+          "params": {
+            "C": 1.0,
+            "cache_size": 200,
+            "coef0": 0.0,
+            "degree": 3,
+            "epsilon": 0.1,
+            "gamma": "scale",
+            "kernel": "rbf",
+            "max_iter": -1,
+            "shrinking": true,
+            "tol": 0.001,
+            "verbose": false
+          },
+          "fit_time_s": 0.194,
+          "val": {
+            "r2": {
+              "mean": 0.6968481542710976,
+              "std": 0.027386685606690876
+            },
+            "rmse": {
+              "mean": 3.791948591869809,
+              "std": 0.2078417130686114
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": 0.712519905978,
+              "std": 0.0040559074798944125
+            },
+            "rmse": {
+              "mean": 3.6974304326511813,
+              "std": 0.035519818969451646
+            }
+          }
+        },
+        "random_forest": {
+          "params": {
+            "bootstrap": true,
+            "categorical_features": null,
+            "ccp_alpha": 0.0,
+            "criterion": "squared_error",
+            "max_depth": null,
+            "max_features": 1.0,
+            "max_leaf_nodes": null,
+            "max_samples": null,
+            "min_impurity_decrease": 0.0,
+            "min_samples_leaf": 1,
+            "min_samples_split": 2,
+            "min_weight_fraction_leaf": 0.0,
+            "monotonic_cst": null,
+            "n_estimators": 100,
+            "n_jobs": -1,
+            "oob_score": false,
+            "random_state": 0,
+            "verbose": 0,
+            "warm_start": false
+          },
+          "fit_time_s": 0.511,
+          "val": {
+            "r2": {
+              "mean": 0.9342000766698195,
+              "std": 0.0050964766046399206
+            },
+            "rmse": {
+              "mean": 1.7665110777625959,
+              "std": 0.07657658620152158
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": 0.9904506426767158,
+              "std": 0.0002477087407625719
+            },
+            "rmse": {
+              "mean": 0.6738152826924362,
+              "std": 0.007916398096136017
+            }
+          }
+        },
+        "gradient_boosting": {
+          "params": {
+            "alpha": 0.9,
+            "ccp_alpha": 0.0,
+            "criterion": "deprecated",
+            "init": null,
+            "learning_rate": 0.1,
+            "loss": "squared_error",
+            "max_depth": 3,
+            "max_features": null,
+            "max_leaf_nodes": null,
+            "min_impurity_decrease": 0.0,
+            "min_samples_leaf": 1,
+            "min_samples_split": 2,
+            "min_weight_fraction_leaf": 0.0,
+            "n_estimators": 100,
+            "n_iter_no_change": null,
+            "random_state": 0,
+            "subsample": 1.0,
+            "tol": 0.0001,
+            "validation_fraction": 0.1,
+            "verbose": 0,
+            "warm_start": false
+          },
+          "fit_time_s": 0.363,
+          "val": {
+            "r2": {
+              "mean": 0.8516209799302293,
+              "std": 0.015136503407557074
+            },
+            "rmse": {
+              "mean": 2.650644670262101,
+              "std": 0.1316610110276486
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": 0.8855351881195125,
+              "std": 0.006016841222126995
+            },
+            "rmse": {
+              "mean": 2.3322175789762065,
+              "std": 0.057932191636160424
+            }
+          }
+        },
+        "xgboost": {
+          "params": {
+            "objective": "reg:squarederror",
+            "base_score": null,
+            "booster": null,
+            "callbacks": null,
+            "colsample_bylevel": null,
+            "colsample_bynode": null,
+            "colsample_bytree": null,
+            "device": null,
+            "early_stopping_rounds": null,
+            "enable_categorical": true,
+            "eval_metric": null,
+            "feature_types": null,
+            "feature_weights": null,
+            "gamma": null,
+            "grow_policy": null,
+            "importance_type": null,
+            "interaction_constraints": null,
+            "learning_rate": null,
+            "max_bin": null,
+            "max_cat_threshold": null,
+            "max_cat_to_onehot": null,
+            "max_delta_step": null,
+            "max_depth": null,
+            "max_leaves": null,
+            "min_child_weight": null,
+            "missing": null,
+            "monotone_constraints": null,
+            "multi_strategy": null,
+            "n_estimators": null,
+            "n_jobs": -1,
+            "num_parallel_tree": null,
+            "random_state": 0,
+            "reg_alpha": null,
+            "reg_lambda": null,
+            "sampling_method": null,
+            "scale_pos_weight": null,
+            "subsample": null,
+            "tree_method": null,
+            "validate_parameters": null,
+            "verbosity": 0
+          },
+          "fit_time_s": 0.279,
+          "val": {
+            "r2": {
+              "mean": 0.9513181805610657,
+              "std": 0.006060533444007361
+            },
+            "rmse": {
+              "mean": 1.5172803401947021,
+              "std": 0.09482244836926909
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": 0.9974187612533569,
+              "std": 0.00016800263762937627
+            },
+            "rmse": {
+              "mean": 0.3501534342765808,
+              "std": 0.010345211790151465
+            }
+          }
+        }
+      }
+    },
+    "concrete_strength": {
+      "task": "regression",
+      "openml_id": 44959,
+      "max_rows": null,
+      "rows": 1030,
+      "features": 8,
+      "n_classes": null,
+      "primary_metric": "r2",
+      "best_model": "xgboost",
+      "worst_model": "ridge",
+      "spread": 0.3248903902117952,
+      "models": {
+        "ridge": {
+          "params": {
+            "alpha": 1.0,
+            "copy_X": true,
+            "fit_intercept": true,
+            "max_iter": null,
+            "positive": false,
+            "random_state": null,
+            "solver": "auto",
+            "tol": 0.0001
+          },
+          "fit_time_s": 0.033,
+          "val": {
+            "r2": {
+              "mean": 0.604926559155728,
+              "std": 0.02395317392036512
+            },
+            "rmse": {
+              "mean": 10.468550487076055,
+              "std": 0.5720062647251876
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": 0.6164939793294621,
+              "std": 0.00640190111665733
+            },
+            "rmse": {
+              "mean": 10.338962721664002,
+              "std": 0.15382107840145792
+            }
+          }
+        },
+        "knn": {
+          "params": {
+            "algorithm": "auto",
+            "leaf_size": 30,
+            "metric": "minkowski",
+            "metric_params": null,
+            "n_jobs": null,
+            "n_neighbors": 5,
+            "p": 2,
+            "weights": "uniform"
+          },
+          "fit_time_s": 0.025,
+          "val": {
+            "r2": {
+              "mean": 0.7094638557180444,
+              "std": 0.0353336456328821
+            },
+            "rmse": {
+              "mean": 8.94745853917425,
+              "std": 0.36846448396157194
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": 0.8196075118961001,
+              "std": 0.0026226660445691063
+            },
+            "rmse": {
+              "mean": 7.090253193501316,
+              "std": 0.024036758453576227
+            }
+          }
+        },
+        "svm": {
+          "params": {
+            "C": 1.0,
+            "cache_size": 200,
+            "coef0": 0.0,
+            "degree": 3,
+            "epsilon": 0.1,
+            "gamma": "scale",
+            "kernel": "rbf",
+            "max_iter": -1,
+            "shrinking": true,
+            "tol": 0.001,
+            "verbose": false
+          },
+          "fit_time_s": 0.112,
+          "val": {
+            "r2": {
+              "mean": 0.643127788684773,
+              "std": 0.020994681835416112
+            },
+            "rmse": {
+              "mean": 9.943053787796394,
+              "std": 0.3877631828104562
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": 0.6688372425003993,
+              "std": 0.008823091102405796
+            },
+            "rmse": {
+              "mean": 9.606436390050531,
+              "std": 0.13893385966800553
+            }
+          }
+        },
+        "random_forest": {
+          "params": {
+            "bootstrap": true,
+            "categorical_features": null,
+            "ccp_alpha": 0.0,
+            "criterion": "squared_error",
+            "max_depth": null,
+            "max_features": 1.0,
+            "max_leaf_nodes": null,
+            "max_samples": null,
+            "min_impurity_decrease": 0.0,
+            "min_samples_leaf": 1,
+            "min_samples_split": 2,
+            "min_weight_fraction_leaf": 0.0,
+            "monotonic_cst": null,
+            "n_estimators": 100,
+            "n_jobs": -1,
+            "oob_score": false,
+            "random_state": 0,
+            "verbose": 0,
+            "warm_start": false
+          },
+          "fit_time_s": 0.516,
+          "val": {
+            "r2": {
+              "mean": 0.9121905924762483,
+              "std": 0.00925947084288613
+            },
+            "rmse": {
+              "mean": 4.926438093595624,
+              "std": 0.278145690652071
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": 0.9855710468512496,
+              "std": 0.0016774918840544734
+            },
+            "rmse": {
+              "mean": 2.0017021603051703,
+              "std": 0.12366010128463997
+            }
+          }
+        },
+        "gradient_boosting": {
+          "params": {
+            "alpha": 0.9,
+            "ccp_alpha": 0.0,
+            "criterion": "deprecated",
+            "init": null,
+            "learning_rate": 0.1,
+            "loss": "squared_error",
+            "max_depth": 3,
+            "max_features": null,
+            "max_leaf_nodes": null,
+            "min_impurity_decrease": 0.0,
+            "min_samples_leaf": 1,
+            "min_samples_split": 2,
+            "min_weight_fraction_leaf": 0.0,
+            "n_estimators": 100,
+            "n_iter_no_change": null,
+            "random_state": 0,
+            "subsample": 1.0,
+            "tol": 0.0001,
+            "validation_fraction": 0.1,
+            "verbose": 0,
+            "warm_start": false
+          },
+          "fit_time_s": 0.468,
+          "val": {
+            "r2": {
+              "mean": 0.9030534541597314,
+              "std": 0.009626906867663128
+            },
+            "rmse": {
+              "mean": 5.176897934602536,
+              "std": 0.2611963621480159
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": 0.948209217830972,
+              "std": 0.0013529967539722563
+            },
+            "rmse": {
+              "mean": 3.7989806655449017,
+              "std": 0.0525324052255724
+            }
+          }
+        },
+        "xgboost": {
+          "params": {
+            "objective": "reg:squarederror",
+            "base_score": null,
+            "booster": null,
+            "callbacks": null,
+            "colsample_bylevel": null,
+            "colsample_bynode": null,
+            "colsample_bytree": null,
+            "device": null,
+            "early_stopping_rounds": null,
+            "enable_categorical": true,
+            "eval_metric": null,
+            "feature_types": null,
+            "feature_weights": null,
+            "gamma": null,
+            "grow_policy": null,
+            "importance_type": null,
+            "interaction_constraints": null,
+            "learning_rate": null,
+            "max_bin": null,
+            "max_cat_threshold": null,
+            "max_cat_to_onehot": null,
+            "max_delta_step": null,
+            "max_depth": null,
+            "max_leaves": null,
+            "min_child_weight": null,
+            "missing": null,
+            "monotone_constraints": null,
+            "multi_strategy": null,
+            "n_estimators": null,
+            "n_jobs": -1,
+            "num_parallel_tree": null,
+            "random_state": 0,
+            "reg_alpha": null,
+            "reg_lambda": null,
+            "sampling_method": null,
+            "scale_pos_weight": null,
+            "subsample": null,
+            "tree_method": null,
+            "validate_parameters": null,
+            "verbosity": 0
+          },
+          "fit_time_s": 0.341,
+          "val": {
+            "r2": {
+              "mean": 0.9298169493675232,
+              "std": 0.013446702476542515
+            },
+            "rmse": {
+              "mean": 4.394790744781494,
+              "std": 0.452353810680283
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": 0.9962835192680359,
+              "std": 0.0014187143858781217
+            },
+            "rmse": {
+              "mean": 0.9883662819862366,
+              "std": 0.24423460994885646
+            }
+          }
+        }
+      }
+    },
+    "california_housing": {
+      "task": "regression",
+      "openml_id": 44977,
+      "max_rows": 2000,
+      "rows": 2000,
+      "features": 8,
+      "n_classes": null,
+      "primary_metric": "r2",
+      "best_model": "xgboost",
+      "worst_model": "svm",
+      "spread": 0.8425844793680072,
+      "models": {
+        "ridge": {
+          "params": {
+            "alpha": 1.0,
+            "copy_X": true,
+            "fit_intercept": true,
+            "max_iter": null,
+            "positive": false,
+            "random_state": null,
+            "solver": "auto",
+            "tol": 0.0001
+          },
+          "fit_time_s": 0.036,
+          "val": {
+            "r2": {
+              "mean": 0.6261927324893876,
+              "std": 0.06420215421400034
+            },
+            "rmse": {
+              "mean": 70255.09194490004,
+              "std": 6704.25598379176
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": 0.6594625089237711,
+              "std": 0.007010880806795513
+            },
+            "rmse": {
+              "mean": 67270.77197942116,
+              "std": 961.3540725536163
+            }
+          }
+        },
+        "knn": {
+          "params": {
+            "algorithm": "auto",
+            "leaf_size": 30,
+            "metric": "minkowski",
+            "metric_params": null,
+            "n_jobs": null,
+            "n_neighbors": 5,
+            "p": 2,
+            "weights": "uniform"
+          },
+          "fit_time_s": 0.025,
+          "val": {
+            "r2": {
+              "mean": 0.6437536794911638,
+              "std": 0.019993709761218545
+            },
+            "rmse": {
+              "mean": 68729.36848778251,
+              "std": 2542.578507627057
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": 0.772879770206049,
+              "std": 0.003681658696527519
+            },
+            "rmse": {
+              "mean": 54936.63533518531,
+              "std": 484.33556938751036
+            }
+          }
+        },
+        "svm": {
+          "params": {
+            "C": 1.0,
+            "cache_size": 200,
+            "coef0": 0.0,
+            "degree": 3,
+            "epsilon": 0.1,
+            "gamma": "scale",
+            "kernel": "rbf",
+            "max_iter": -1,
+            "shrinking": true,
+            "tol": 0.001,
+            "verbose": false
+          },
+          "fit_time_s": 0.351,
+          "val": {
+            "r2": {
+              "mean": -0.061351252115046995,
+              "std": 0.027180286592987612
+            },
+            "rmse": {
+              "mean": 118654.22873701823,
+              "std": 2594.5413118880747
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": -0.05890690739183548,
+              "std": 0.006063849484246795
+            },
+            "rmse": {
+              "mean": 118626.61076359388,
+              "std": 840.524660127059
+            }
+          }
+        },
+        "random_forest": {
+          "params": {
+            "bootstrap": true,
+            "categorical_features": null,
+            "ccp_alpha": 0.0,
+            "criterion": "squared_error",
+            "max_depth": null,
+            "max_features": 1.0,
+            "max_leaf_nodes": null,
+            "max_samples": null,
+            "min_impurity_decrease": 0.0,
+            "min_samples_leaf": 1,
+            "min_samples_split": 2,
+            "min_weight_fraction_leaf": 0.0,
+            "monotonic_cst": null,
+            "n_estimators": 100,
+            "n_jobs": -1,
+            "oob_score": false,
+            "random_state": 0,
+            "verbose": 0,
+            "warm_start": false
+          },
+          "fit_time_s": 0.584,
+          "val": {
+            "r2": {
+              "mean": 0.7431912455885008,
+              "std": 0.022276872137837134
+            },
+            "rmse": {
+              "mean": 58358.16038615878,
+              "std": 3580.3537720303198
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": 0.9635150902502453,
+              "std": 0.0018234360623603577
+            },
+            "rmse": {
+              "mean": 22013.863759598502,
+              "std": 607.2026257709138
+            }
+          }
+        },
+        "gradient_boosting": {
+          "params": {
+            "alpha": 0.9,
+            "ccp_alpha": 0.0,
+            "criterion": "deprecated",
+            "init": null,
+            "learning_rate": 0.1,
+            "loss": "squared_error",
+            "max_depth": 3,
+            "max_features": null,
+            "max_leaf_nodes": null,
+            "min_impurity_decrease": 0.0,
+            "min_samples_leaf": 1,
+            "min_samples_split": 2,
+            "min_weight_fraction_leaf": 0.0,
+            "n_estimators": 100,
+            "n_iter_no_change": null,
+            "random_state": 0,
+            "subsample": 1.0,
+            "tol": 0.0001,
+            "validation_fraction": 0.1,
+            "verbose": 0,
+            "warm_start": false
+          },
+          "fit_time_s": 1.127,
+          "val": {
+            "r2": {
+              "mean": 0.7741957980267177,
+              "std": 0.021993716744326285
+            },
+            "rmse": {
+              "mean": 54704.330699812774,
+              "std": 3463.1505283323627
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": 0.8640439501167988,
+              "std": 0.001582841761094751
+            },
+            "rmse": {
+              "mean": 42505.22747976895,
+              "std": 312.5596300570914
+            }
+          }
+        },
+        "xgboost": {
+          "params": {
+            "objective": "reg:squarederror",
+            "base_score": null,
+            "booster": null,
+            "callbacks": null,
+            "colsample_bylevel": null,
+            "colsample_bynode": null,
+            "colsample_bytree": null,
+            "device": null,
+            "early_stopping_rounds": null,
+            "enable_categorical": true,
+            "eval_metric": null,
+            "feature_types": null,
+            "feature_weights": null,
+            "gamma": null,
+            "grow_policy": null,
+            "importance_type": null,
+            "interaction_constraints": null,
+            "learning_rate": null,
+            "max_bin": null,
+            "max_cat_threshold": null,
+            "max_cat_to_onehot": null,
+            "max_delta_step": null,
+            "max_depth": null,
+            "max_leaves": null,
+            "min_child_weight": null,
+            "missing": null,
+            "monotone_constraints": null,
+            "multi_strategy": null,
+            "n_estimators": null,
+            "n_jobs": -1,
+            "num_parallel_tree": null,
+            "random_state": 0,
+            "reg_alpha": null,
+            "reg_lambda": null,
+            "sampling_method": null,
+            "scale_pos_weight": null,
+            "subsample": null,
+            "tree_method": null,
+            "validate_parameters": null,
+            "verbosity": 0
+          },
+          "fit_time_s": 0.349,
+          "val": {
+            "r2": {
+              "mean": 0.7812332272529602,
+              "std": 0.016141856363282088
+            },
+            "rmse": {
+              "mean": 53865.3296875,
+              "std": 2770.0811570177584
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": 0.9975503325462342,
+              "std": 0.0002486071152457445
+            },
+            "rmse": {
+              "mean": 5697.69140625,
+              "std": 278.2590920622567
+            }
+          }
+        }
+      }
+    },
+    "yacht_hydrodynamics": {
+      "task": "regression",
+      "openml_id": 42370,
+      "max_rows": null,
+      "rows": 308,
+      "features": 6,
+      "n_classes": null,
+      "primary_metric": "r2",
+      "best_model": "gradient_boosting",
+      "worst_model": "svm",
+      "spread": 0.6910826325522366,
+      "models": {
+        "ridge": {
+          "params": {
+            "alpha": 1.0,
+            "copy_X": true,
+            "fit_intercept": true,
+            "max_iter": null,
+            "positive": false,
+            "random_state": null,
+            "solver": "auto",
+            "tol": 0.0001
+          },
+          "fit_time_s": 0.031,
+          "val": {
+            "r2": {
+              "mean": 0.6019988447922672,
+              "std": 0.06619681863176013
+            },
+            "rmse": {
+              "mean": 9.212205802295292,
+              "std": 1.000225265548062
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": 0.6599873806843755,
+              "std": 0.010579680726074877
+            },
+            "rmse": {
+              "mean": 8.80631089372526,
+              "std": 0.25214218305831376
+            }
+          }
+        },
+        "knn": {
+          "params": {
+            "algorithm": "auto",
+            "leaf_size": 30,
+            "metric": "minkowski",
+            "metric_params": null,
+            "n_jobs": null,
+            "n_neighbors": 5,
+            "p": 2,
+            "weights": "uniform"
+          },
+          "fit_time_s": 0.024,
+          "val": {
+            "r2": {
+              "mean": 0.47331176828912314,
+              "std": 0.0653118480970277
+            },
+            "rmse": {
+              "mean": 10.791785559558459,
+              "std": 2.2352645503056072
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": 0.7041757243105635,
+              "std": 0.022656196933651035
+            },
+            "rmse": {
+              "mean": 8.208437582334138,
+              "std": 0.3715424890000641
+            }
+          }
+        },
+        "svm": {
+          "params": {
+            "C": 1.0,
+            "cache_size": 200,
+            "coef0": 0.0,
+            "degree": 3,
+            "epsilon": 0.1,
+            "gamma": "scale",
+            "kernel": "rbf",
+            "max_iter": -1,
+            "shrinking": true,
+            "tol": 0.001,
+            "verbose": false
+          },
+          "fit_time_s": 0.03,
+          "val": {
+            "r2": {
+              "mean": 0.30644808619749153,
+              "std": 0.10606327240983002
+            },
+            "rmse": {
+              "mean": 12.4077802851053,
+              "std": 2.772399538604982
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": 0.3256306534894965,
+              "std": 0.0161226382737585
+            },
+            "rmse": {
+              "mean": 12.413202544016501,
+              "std": 0.606169932308169
+            }
+          }
+        },
+        "random_forest": {
+          "params": {
+            "bootstrap": true,
+            "categorical_features": null,
+            "ccp_alpha": 0.0,
+            "criterion": "squared_error",
+            "max_depth": null,
+            "max_features": 1.0,
+            "max_leaf_nodes": null,
+            "max_samples": null,
+            "min_impurity_decrease": 0.0,
+            "min_samples_leaf": 1,
+            "min_samples_split": 2,
+            "min_weight_fraction_leaf": 0.0,
+            "monotonic_cst": null,
+            "n_estimators": 100,
+            "n_jobs": -1,
+            "oob_score": false,
+            "random_state": 0,
+            "verbose": 0,
+            "warm_start": false
+          },
+          "fit_time_s": 0.452,
+          "val": {
+            "r2": {
+              "mean": 0.9958240494679785,
+              "std": 0.0014455640540207086
+            },
+            "rmse": {
+              "mean": 0.959182113791931,
+              "std": 0.30343135637864166
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": 0.9992649854902449,
+              "std": 2.1216529918695958e-05
+            },
+            "rmse": {
+              "mean": 0.40954090799880205,
+              "std": 0.014291464478612141
+            }
+          }
+        },
+        "gradient_boosting": {
+          "params": {
+            "alpha": 0.9,
+            "ccp_alpha": 0.0,
+            "criterion": "deprecated",
+            "init": null,
+            "learning_rate": 0.1,
+            "loss": "squared_error",
+            "max_depth": 3,
+            "max_features": null,
+            "max_leaf_nodes": null,
+            "min_impurity_decrease": 0.0,
+            "min_samples_leaf": 1,
+            "min_samples_split": 2,
+            "min_weight_fraction_leaf": 0.0,
+            "n_estimators": 100,
+            "n_iter_no_change": null,
+            "random_state": 0,
+            "subsample": 1.0,
+            "tol": 0.0001,
+            "validation_fraction": 0.1,
+            "verbose": 0,
+            "warm_start": false
+          },
+          "fit_time_s": 0.203,
+          "val": {
+            "r2": {
+              "mean": 0.9975307187497281,
+              "std": 0.000825263507877933
+            },
+            "rmse": {
+              "mean": 0.7424945468909403,
+              "std": 0.23394120036039623
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": 0.9997522267354174,
+              "std": 1.986238040268294e-05
+            },
+            "rmse": {
+              "mean": 0.23741435238693237,
+              "std": 0.00824024247169758
+            }
+          }
+        },
+        "xgboost": {
+          "params": {
+            "objective": "reg:squarederror",
+            "base_score": null,
+            "booster": null,
+            "callbacks": null,
+            "colsample_bylevel": null,
+            "colsample_bynode": null,
+            "colsample_bytree": null,
+            "device": null,
+            "early_stopping_rounds": null,
+            "enable_categorical": true,
+            "eval_metric": null,
+            "feature_types": null,
+            "feature_weights": null,
+            "gamma": null,
+            "grow_policy": null,
+            "importance_type": null,
+            "interaction_constraints": null,
+            "learning_rate": null,
+            "max_bin": null,
+            "max_cat_threshold": null,
+            "max_cat_to_onehot": null,
+            "max_delta_step": null,
+            "max_depth": null,
+            "max_leaves": null,
+            "min_child_weight": null,
+            "missing": null,
+            "monotone_constraints": null,
+            "multi_strategy": null,
+            "n_estimators": null,
+            "n_jobs": -1,
+            "num_parallel_tree": null,
+            "random_state": 0,
+            "reg_alpha": null,
+            "reg_lambda": null,
+            "sampling_method": null,
+            "scale_pos_weight": null,
+            "subsample": null,
+            "tree_method": null,
+            "validate_parameters": null,
+            "verbosity": 0
+          },
+          "fit_time_s": 0.17,
+          "val": {
+            "r2": {
+              "mean": 0.996541154384613,
+              "std": 0.001257407738318228
+            },
+            "rmse": {
+              "mean": 0.867862093448639,
+              "std": 0.26092282337023737
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": 0.9999999046325684,
+              "std": 2.920019319991086e-08
+            },
+            "rmse": {
+              "mean": 0.004617667105048895,
+              "std": 0.0005919362204740302
+            }
+          }
+        }
+      }
+    },
+    "kin8nm": {
+      "task": "regression",
+      "openml_id": 189,
+      "max_rows": 3000,
+      "rows": 3000,
+      "features": 8,
+      "n_classes": null,
+      "primary_metric": "r2",
+      "best_model": "svm",
+      "worst_model": "ridge",
+      "spread": 0.4475413817159951,
+      "models": {
+        "ridge": {
+          "params": {
+            "alpha": 1.0,
+            "copy_X": true,
+            "fit_intercept": true,
+            "max_iter": null,
+            "positive": false,
+            "random_state": null,
+            "solver": "auto",
+            "tol": 0.0001
+          },
+          "fit_time_s": 0.035,
+          "val": {
+            "r2": {
+              "mean": 0.42259820358525146,
+              "std": 0.025626969854634703
+            },
+            "rmse": {
+              "mean": 0.20209733013359377,
+              "std": 0.003705471385843046
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": 0.42738339296174865,
+              "std": 0.006717946811393371
+            },
+            "rmse": {
+              "mean": 0.2014951785472748,
+              "std": 0.0009257307115791092
+            }
+          }
+        },
+        "knn": {
+          "params": {
+            "algorithm": "auto",
+            "leaf_size": 30,
+            "metric": "minkowski",
+            "metric_params": null,
+            "n_jobs": null,
+            "n_neighbors": 5,
+            "p": 2,
+            "weights": "uniform"
+          },
+          "fit_time_s": 0.029,
+          "val": {
+            "r2": {
+              "mean": 0.7411420839625829,
+              "std": 0.004801512678667994
+            },
+            "rmse": {
+              "mean": 0.13535555060890717,
+              "std": 0.0012669960184637401
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": 0.8293259718754671,
+              "std": 0.0010102281229944477
+            },
+            "rmse": {
+              "mean": 0.11000784167535964,
+              "std": 0.00020111702391985907
+            }
+          }
+        },
+        "svm": {
+          "params": {
+            "C": 1.0,
+            "cache_size": 200,
+            "coef0": 0.0,
+            "degree": 3,
+            "epsilon": 0.1,
+            "gamma": "scale",
+            "kernel": "rbf",
+            "max_iter": -1,
+            "shrinking": true,
+            "tol": 0.001,
+            "verbose": false
+          },
+          "fit_time_s": 0.434,
+          "val": {
+            "r2": {
+              "mean": 0.8701395853012466,
+              "std": 0.005420903730581772
+            },
+            "rmse": {
+              "mean": 0.09585509704080306,
+              "std": 0.0021068564687714703
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": 0.9195984197580829,
+              "std": 0.001086101684584456
+            },
+            "rmse": {
+              "mean": 0.07550280396023343,
+              "std": 0.0004479527056838817
+            }
+          }
+        },
+        "random_forest": {
+          "params": {
+            "bootstrap": true,
+            "categorical_features": null,
+            "ccp_alpha": 0.0,
+            "criterion": "squared_error",
+            "max_depth": null,
+            "max_features": 1.0,
+            "max_leaf_nodes": null,
+            "max_samples": null,
+            "min_impurity_decrease": 0.0,
+            "min_samples_leaf": 1,
+            "min_samples_split": 2,
+            "min_weight_fraction_leaf": 0.0,
+            "monotonic_cst": null,
+            "n_estimators": 100,
+            "n_jobs": -1,
+            "oob_score": false,
+            "random_state": 0,
+            "verbose": 0,
+            "warm_start": false
+          },
+          "fit_time_s": 0.73,
+          "val": {
+            "r2": {
+              "mean": 0.6275443771024042,
+              "std": 0.022677436995294842
+            },
+            "rmse": {
+              "mean": 0.16225807932107195,
+              "std": 0.003735203496607045
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": 0.9473417122276876,
+              "std": 0.0008542941034466978
+            },
+            "rmse": {
+              "mean": 0.06110292004327102,
+              "std": 0.0004936393404735564
+            }
+          }
+        },
+        "gradient_boosting": {
+          "params": {
+            "alpha": 0.9,
+            "ccp_alpha": 0.0,
+            "criterion": "deprecated",
+            "init": null,
+            "learning_rate": 0.1,
+            "loss": "squared_error",
+            "max_depth": 3,
+            "max_features": null,
+            "max_leaf_nodes": null,
+            "min_impurity_decrease": 0.0,
+            "min_samples_leaf": 1,
+            "min_samples_split": 2,
+            "min_weight_fraction_leaf": 0.0,
+            "n_estimators": 100,
+            "n_iter_no_change": null,
+            "random_state": 0,
+            "subsample": 1.0,
+            "tol": 0.0001,
+            "validation_fraction": 0.1,
+            "verbose": 0,
+            "warm_start": false
+          },
+          "fit_time_s": 1.788,
+          "val": {
+            "r2": {
+              "mean": 0.5393931011855388,
+              "std": 0.027362813655242776
+            },
+            "rmse": {
+              "mean": 0.1804402510072703,
+              "std": 0.00375181095624706
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": 0.6802970664422574,
+              "std": 0.008736195690532815
+            },
+            "rmse": {
+              "mean": 0.15054683941266106,
+              "std": 0.0019505081553204836
+            }
+          }
+        },
+        "xgboost": {
+          "params": {
+            "objective": "reg:squarederror",
+            "base_score": null,
+            "booster": null,
+            "callbacks": null,
+            "colsample_bylevel": null,
+            "colsample_bynode": null,
+            "colsample_bytree": null,
+            "device": null,
+            "early_stopping_rounds": null,
+            "enable_categorical": true,
+            "eval_metric": null,
+            "feature_types": null,
+            "feature_weights": null,
+            "gamma": null,
+            "grow_policy": null,
+            "importance_type": null,
+            "interaction_constraints": null,
+            "learning_rate": null,
+            "max_bin": null,
+            "max_cat_threshold": null,
+            "max_cat_to_onehot": null,
+            "max_delta_step": null,
+            "max_depth": null,
+            "max_leaves": null,
+            "min_child_weight": null,
+            "missing": null,
+            "monotone_constraints": null,
+            "multi_strategy": null,
+            "n_estimators": null,
+            "n_jobs": -1,
+            "num_parallel_tree": null,
+            "random_state": 0,
+            "reg_alpha": null,
+            "reg_lambda": null,
+            "sampling_method": null,
+            "scale_pos_weight": null,
+            "subsample": null,
+            "tree_method": null,
+            "validate_parameters": null,
+            "verbosity": 0
+          },
+          "fit_time_s": 0.384,
+          "val": {
+            "r2": {
+              "mean": 0.6911279678344726,
+              "std": 0.016407458004502138
+            },
+            "rmse": {
+              "mean": 0.14780870378017424,
+              "std": 0.003994316384240164
+            }
+          },
+          "train": {
+            "r2": {
+              "mean": 0.9932115316390991,
+              "std": 0.001169874174669928
+            },
+            "rmse": {
+              "mean": 0.02185871861875057,
+              "std": 0.0017244060413265114
+            }
+          }
+        }
+      }
+    }
+  }
+}

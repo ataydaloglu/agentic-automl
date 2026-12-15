@@ -1,0 +1,23 @@
+# Tested 2026-12-15 on Windows 11, Python 3.14.8, RTX 3050 4 GB.
+# Install torch with CUDA FIRST (see README), then: pip install -r requirements.txt
+
+# core: data, models, evaluation
+numpy==2.5.5
+pandas==3.1.2
+scikit-learn==1.10.0   # datasets come from OpenML through sklearn.datasets.fetch_openml (no openml package needed)
+xgboost==3.4.1
+pyyaml==6.0.5
+pytest==9.2.0
+
+# LLM: transformers backend (Qwen/Qwen2.5-0.5B-Instruct)
+torch==2.11.0          # CUDA build: pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cu128
+transformers==5.27.1
+accelerate==1.16.0
+bitsandbytes==0.51.0   # only used for 4/8-bit loading of larger models
+
+# LLM: Ollama backend (code kept, not used for now)
+ollama==0.6.5
+
+# not used yet: install when the baselines / plots are built
+# optuna
+# matplotlib

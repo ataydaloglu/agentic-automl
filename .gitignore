@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+models/
+data/raw/*
+data/processed/*
+data/uploads/*
+results/runs/*
+results/cache/*
+results/figures/*
+# results/reference and results/tables are kept: they are the stored baseline results
+!**/.gitkeep
