@@ -124,6 +124,18 @@ P_ZERO_SHOT = ("You will NOT see any scores: you only choose configs, they are t
 P_REASON_ZERO_SHOT = 'Every call has a "reason": one short sentence on why you chose it (based on the data).\n'
 
 
+def one_shot_system_prompt(reason_field: bool = True, defaults_first: bool = True) -> str:
+    """Fair zero-shot: one training run, told plainly that its single choice is the final model."""
+    return ("You are an AutoML agent. You have exactly ONE training run: the model you choose now is the final "
+            "model, there is no second try. Goal: the highest validation score (higher is better).\n"
+            "Reply with exactly ONE tool call, never plain text. Tool: train_model.\n"
+            + ('Every call has a "reason": one short sentence on why you chose it.\n' if reason_field else "")
+            + (P_DEFAULTS_FIRST.replace("The first run of every model", "Your run")
+               .replace("So to try a new model, call", "So call") if defaults_first else "")
+            + "Choose the model you expect to score best on this data, based on the data summary. "
+              "Do not start with a weak baseline: this is your only try.\n")
+
+
 def zero_shot_system_prompt(budget: int, reason_field: bool = True, defaults_first: bool = True) -> str:
     return (P_GOAL.format(budget=budget).replace("Tools: train_model, finish.", "Tool: train_model.")
             + (P_REASON_ZERO_SHOT if reason_field else "")

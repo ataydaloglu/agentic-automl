@@ -50,6 +50,8 @@ def main() -> None:
                     help="gap line of the system prompt (default: hints with --overfit-hints, else neutral)")
     ap.add_argument("--no-feedback", action="store_true",
                     help="experiment: the agent never sees scores; best config by val is picked at the end")
+    ap.add_argument("--one-shot", action="store_true",
+                    help="fair zero-shot: the prompt says there is exactly one training run (use with --budget 1)")
     ap.add_argument("--search-space", choices=["default", "wide"], default="default",
                     help="allowed param values; wide adds extreme/poor values (hard-setting experiment)")
     ap.add_argument("--overfit-hints", action="store_true",
@@ -74,7 +76,7 @@ def main() -> None:
     git = git_state()  # before the run, so later edits do not change what is recorded
     cfg = LoopConfig(max_steps=args.max_steps, overfit_hints=args.overfit_hints, reason_field=not args.no_reason,
                      defaults_first=not args.no_defaults_first, gap_text=args.gap_text,
-                     feedback=not args.no_feedback)
+                     feedback=not args.no_feedback, one_shot=args.one_shot)
     result = run_agent(ctx, llm, logger, cfg)
 
     summary = {"dataset": args.dataset, "seed": args.seed, "budget": args.budget, "llm": model_tag, "overfit_hints": args.overfit_hints,

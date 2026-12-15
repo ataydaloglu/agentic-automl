@@ -128,3 +128,11 @@ def test_no_feedback_agent_never_sees_scores(data):
     assert "scores are not shown" in text and "You will NOT see any scores" in llm.seen[0][0]["content"]
     assert ctx.budget.used == 3 and res.finished_by == "auto" and res.stop_reason == "budget_exhausted"
     assert res.final["val_score"] == max(r.val_score for r in ctx.history.successful())
+
+
+def test_one_shot_agent_has_one_run_and_no_finish(data):
+    llm = ScriptedLLM([call("finish"), call("train_model", model="svm", reason="r")])
+    ctx = make_context(data, max_runs=1)
+    res = run_agent(ctx, llm, cfg=LoopConfig(one_shot=True))
+    assert "exactly ONE training run" in llm.seen[0][0]["content"]
+    assert ctx.budget.used == 1 and res.final["model"] == "svm" and res.finished_by == "auto"

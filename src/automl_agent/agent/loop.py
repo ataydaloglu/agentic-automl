@@ -50,11 +50,14 @@ class LoopConfig:
     overfit_hints: bool = False           # ablation: interpretive overfit messages + simplify hints
     reason_field: bool = True             # ask for a one-sentence "reason" with every call
     gap_text: str | None = None           # system prompt gap line: fixed_rule | hints | neutral (None: from hints)
+    one_shot: bool = False                # fair zero-shot: told it has one run; train_model only, no finish
     feedback: bool = True                 # False = no-feedback experiment: the agent never sees scores,
                                           # only train_model; best by val is picked when the budget is used
 
 
 def system_prompt_for(cfg: "LoopConfig", budget: int) -> str:
+    if cfg.one_shot:
+        return prompts.one_shot_system_prompt(cfg.reason_field, cfg.defaults_first)
     if not cfg.feedback:
         return prompts.zero_shot_system_prompt(budget, cfg.reason_field, cfg.defaults_first)
     return prompts.system_prompt(budget, cfg.overfit_hints, cfg.reason_field, cfg.defaults_first, cfg.gap_text)
@@ -107,7 +110,8 @@ def run_agent(ctx: ToolContext, llm: LLMBackend, logger: RunLogger | None = None
     max_steps = cfg.max_steps or 3 * ctx.budget.max_runs
     state = ConversationState(system_prompt_for(cfg, ctx.budget.max_runs),
                               _intro(ctx, cfg.overfit_hints, cfg.reason_field), cfg.window)
-    tools = cfg.agent_tools if cfg.feedback else ("train_model",)
+    single = not cfg.feedback or cfg.one_shot  # these modes end when the budget is used; best by val is picked
+    tools = ("train_model",) if single else cfg.agent_tools
     schemas = [s for s in schemas_for(ctx) if s["function"]["name"] in tools]
     if not cfg.reason_field:
         schemas = _without_reason(schemas)
@@ -124,7 +128,7 @@ def run_agent(ctx: ToolContext, llm: LLMBackend, logger: RunLogger | None = None
             stop_reason = "agent_finished"
             break
         steps += 1
-        note = _note(ctx, model_order, cfg.overfit_hints, cfg.defaults_first, cfg.feedback)
+        note = _note(ctx, model_order, cfg.overfit_hints, cfg.defaults_first, cfg.feedback and not cfg.one_shot)
         temperature = cfg.repeat_temperature if state.pending_feedback else None
         reply: LLMReply = llm.chat(state.build(note), schemas, temperature=temperature)
         state.pending_feedback = None
@@ -144,7 +148,7 @@ def run_agent(ctx: ToolContext, llm: LLMBackend, logger: RunLogger | None = None
         call: ToolCall = reply.tool_calls[0]
         reason = _pop_reason(call)
         forced = cfg.defaults_first and _force_defaults(ctx, call)
-        if not cfg.feedback and call.name != "train_model":
+        if single and call.name != "train_model":
             result = error("Only train_model is available. The best config is picked automatically.")
         else:
             result = call_tool(ctx, call.name, call.arguments)
@@ -176,7 +180,7 @@ def run_agent(ctx: ToolContext, llm: LLMBackend, logger: RunLogger | None = None
         if consecutive >= cfg.max_consecutive_failures:
             stop_reason = "too_many_invalid_replies"
             break
-        if ctx.budget.exhausted and not cfg.feedback:
+        if ctx.budget.exhausted and single:
             stop_reason = "budget_exhausted"
             break
         if ctx.budget.exhausted and not ctx.finished:
