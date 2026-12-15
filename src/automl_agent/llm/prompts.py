@@ -9,26 +9,38 @@ from typing import Any
 
 from automl_agent.models.simplify import simplify_hint
 
-SYSTEM_PROMPT = """You are an AutoML agent. Goal: the highest validation score (higher is better) \
-within {budget} training runs.
-Reply with exactly ONE tool call, never plain text. Tools: train_model, finish.
-Every call has a "reason": one short sentence on why you chose it (based on the results).
-Never repeat a config that is already in the results table.
-Each step, decide: try a NEW model, or TUNE the best model (change one or two params).
-The first run of every model always uses its default settings (params are ignored). \
-So to try a new model, call train_model with the model name and empty params.
-First try several different models. Then tune the best one. If tuning stops helping, try the next best model.
-gap = train score - val score. A large gap between train and validation scores can indicate overfitting.
-{hints}When no runs are left, call finish."""
+# The system prompt is built from parts so that every variant used in the experiments can be
+# reproduced exactly (results/prompts/<hash>.txt holds each text):
+#   28e66511f0  no defaults-first line, no reason, fixed 0.05 gap rule      (first qwen3 / 0.5B runs)
+#   4647ed88d8  + defaults-first line                                       (defaults-first)
+#   c1e930028f  + reason line, overfit hints instead of the fixed rule      (reason + hints)
+#   ee6ac58416  + reason line, neutral gap sentence (current default)       (no hints)
+P_GOAL = ("You are an AutoML agent. Goal: the highest validation score (higher is better) "
+          "within {budget} training runs.\n"
+          "Reply with exactly ONE tool call, never plain text. Tools: train_model, finish.\n")
+P_REASON = 'Every call has a "reason": one short sentence on why you chose it (based on the results).\n'
+P_STEPS = ("Never repeat a config that is already in the results table.\n"
+           "Each step, decide: try a NEW model, or TUNE the best model (change one or two params).\n")
+P_DEFAULTS_FIRST = ("The first run of every model always uses its default settings (params are ignored). "
+                    "So to try a new model, call train_model with the model name and empty params.\n")
+P_STRATEGY = ("First try several different models. Then tune the best one. "
+              "If tuning stops helping, try the next best model.\n")
+GAP_TEXT = {
+    "fixed_rule": "If train score is much higher than val score (gap above 0.05), make the model simpler.\n",
+    "hints": ("gap = train score - val score. Tree models often have train 1.0, so a big gap alone is normal.\n"
+              'Watch the "Overfit check" line: if the gap grew and val fell, make that model simpler '
+              '(see "simplify").\n'),
+    "neutral": "gap = train score - val score. A large gap between train and validation scores can indicate overfitting.\n",
+}
+P_END = "When no runs are left, call finish."
 
-# Only with LoopConfig.overfit_hints (ablation; default off: the agent reads the raw numbers itself)
-HINTS_RULES = """Tree models often have train 1.0, so a big gap alone is normal.
-Watch the "Overfit check" line: if the gap grew and val fell, make that model simpler (see "simplify").
-"""
 
-
-def system_prompt(budget: int, overfit_hints: bool = False) -> str:
-    return SYSTEM_PROMPT.format(budget=budget, hints=HINTS_RULES if overfit_hints else "")
+def system_prompt(budget: int, overfit_hints: bool = False, reason_field: bool = True,
+                  defaults_first: bool = True, gap_text: str | None = None) -> str:
+    """gap_text: fixed_rule | hints | neutral (default: hints if overfit_hints else neutral)."""
+    gap = gap_text or ("hints" if overfit_hints else "neutral")
+    return (P_GOAL.format(budget=budget) + (P_REASON if reason_field else "") + P_STEPS
+            + (P_DEFAULTS_FIRST if defaults_first else "") + P_STRATEGY + GAP_TEXT[gap] + P_END)
 
 
 def catalog_text(catalog: dict[str, Any], overfit_hints: bool = False) -> str:
@@ -54,13 +66,14 @@ def profile_text(p: dict[str, Any]) -> str:
 
 
 def intro_message(profile: dict[str, Any], catalog: dict[str, Any], budget: int,
-                  overfit_hints: bool = False) -> str:
+                  overfit_hints: bool = False, reason_field: bool = True) -> str:
+    reason = ', "reason": "<one sentence>"' if reason_field else ""
     return (f"Task: {profile['profile']['task']}. Metric: {profile['metric']} (higher is better). "
             f"Budget: {budget} training runs.\n"
             f"Data: {profile_text(profile['profile'])}\n"
             f"Models and allowed param values:\n{catalog_text(catalog, overfit_hints)}\n"
-            'Tool call format: {"name": "train_model", "arguments": {"model": "<model>", "params": {<param>: <value>}, '
-            '"reason": "<one sentence>"}}')
+            'Tool call format: {"name": "train_model", "arguments": {"model": "<model>", "params": {<param>: <value>}'
+            + reason + "}}")
 
 
 def results_table(rows: list[dict[str, Any]]) -> str:
@@ -76,7 +89,7 @@ def results_table(rows: list[dict[str, Any]]) -> str:
 
 
 def state_note(rows: list[dict[str, Any]], runs_remaining: int, untried_models: list[str],
-               best: dict[str, Any] | None, overfit: str | None = None) -> str:
+               best: dict[str, Any] | None, overfit: str | None = None, defaults_first: bool = True) -> str:
     parts = [results_table(rows)]
     if best:
         parts.append(f"Best: run {best['run_id']} {best['model']} val {best['val']:.4f}.")
@@ -87,7 +100,8 @@ def state_note(rows: list[dict[str, Any]], runs_remaining: int, untried_models: 
         parts.append('No runs left. Call finish: {"name": "finish", "arguments": {"reason": "..."}}')
     else:
         if untried_models:
-            parts.append(f"Models not tried yet (first run uses default settings): {', '.join(untried_models)}.")
+            first = " (first run uses default settings)" if defaults_first else ""
+            parts.append(f"Models not tried yet{first}: {', '.join(untried_models)}.")
         parts.append("Next: call train_model (a new model, or the best model with changed params) or finish.")
     return "\n".join(parts)
 

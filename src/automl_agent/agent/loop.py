@@ -16,6 +16,7 @@ Safety limits for a small model:
   dropped and it is told so), so a bad first guess cannot rule out a good model
 When the loop ends without finish, the best run is finished automatically.
 """
+import copy
 import random
 import time
 from dataclasses import dataclass, field
@@ -46,6 +47,8 @@ class LoopConfig:
     agent_tools: tuple[str, ...] = ("train_model", "finish")  # profile and catalog are in the intro
     defaults_first: bool = True           # first run of every model uses its default params
     overfit_hints: bool = False           # ablation: interpretive overfit messages + simplify hints
+    reason_field: bool = True             # ask for a one-sentence "reason" with every call
+    gap_text: str | None = None           # system prompt gap line: fixed_rule | hints | neutral (None: from hints)
 
 
 @dataclass
@@ -62,9 +65,9 @@ class AgentResult:
     seconds: float = 0.0
 
 
-def _intro(ctx: ToolContext, overfit_hints: bool = False) -> str:
+def _intro(ctx: ToolContext, overfit_hints: bool = False, reason_field: bool = True) -> str:
     return prompts.intro_message(call_tool(ctx, "profile_dataset"), call_tool(ctx, "list_models"),
-                                 ctx.budget.max_runs, overfit_hints)
+                                 ctx.budget.max_runs, overfit_hints, reason_field)
 
 
 def _rows(ctx: ToolContext) -> list[dict[str, Any]]:
@@ -79,22 +82,27 @@ def _rows(ctx: ToolContext) -> list[dict[str, Any]]:
     return rows
 
 
-def _note(ctx: ToolContext, model_order: list[str], overfit_hints: bool = False) -> str:
+def _note(ctx: ToolContext, model_order: list[str], overfit_hints: bool = False,
+          defaults_first: bool = True) -> str:
     done = {r.model for r in ctx.history.successful()}
     best = ctx.history.best()
     best_d = {"run_id": best.run_id, "model": best.model, "val": best.val_score} if best else None
     rows = _rows(ctx)
     return prompts.state_note(rows, ctx.budget.remaining, [m for m in model_order if m not in done], best_d,
-                              overfit_note(rows) if overfit_hints else None)
+                              overfit_note(rows) if overfit_hints else None, defaults_first)
 
 
 def run_agent(ctx: ToolContext, llm: LLMBackend, logger: RunLogger | None = None,
               cfg: LoopConfig | None = None) -> AgentResult:
     cfg = cfg or LoopConfig()
     max_steps = cfg.max_steps or 3 * ctx.budget.max_runs
-    state = ConversationState(prompts.system_prompt(ctx.budget.max_runs, cfg.overfit_hints),
-                              _intro(ctx, cfg.overfit_hints), cfg.window)
+    state = ConversationState(
+        prompts.system_prompt(ctx.budget.max_runs, cfg.overfit_hints, cfg.reason_field, cfg.defaults_first,
+                              cfg.gap_text),
+        _intro(ctx, cfg.overfit_hints, cfg.reason_field), cfg.window)
     schemas = [s for s in schemas_for(ctx) if s["function"]["name"] in cfg.agent_tools]
+    if not cfg.reason_field:
+        schemas = _without_reason(schemas)
     # untried models are listed in a seeded random order, so list position does not always favour the same model
     model_order = model_names(ctx.task)
     random.Random(ctx.data.seed).shuffle(model_order)
@@ -108,7 +116,7 @@ def run_agent(ctx: ToolContext, llm: LLMBackend, logger: RunLogger | None = None
             stop_reason = "agent_finished"
             break
         steps += 1
-        note = _note(ctx, model_order, cfg.overfit_hints)
+        note = _note(ctx, model_order, cfg.overfit_hints, cfg.defaults_first)
         temperature = cfg.repeat_temperature if state.pending_feedback else None
         reply: LLMReply = llm.chat(state.build(note), schemas, temperature=temperature)
         state.pending_feedback = None
@@ -176,6 +184,17 @@ def run_agent(ctx: ToolContext, llm: LLMBackend, logger: RunLogger | None = None
         models_tried=list(dict.fromkeys(r.model for r in ctx.history.successful())),
         best_curve=ctx.history.best_so_far_curve(), seconds=round(time.perf_counter() - t0, 1),
     )
+
+
+def _without_reason(schemas: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Schemas as before the reason field existed: no reason property, only model required."""
+    out = copy.deepcopy(schemas)
+    for s in out:
+        params = s["function"]["parameters"]
+        params["properties"].pop("reason", None)
+        if s["function"]["name"] == "train_model":
+            params["required"] = ["model"]
+    return out
 
 
 def _pop_reason(call: ToolCall) -> str | None:

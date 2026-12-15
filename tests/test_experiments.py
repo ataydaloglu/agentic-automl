@@ -50,3 +50,21 @@ def test_table_has_one_row_per_manifest(tmp_path, monkeypatch):
     df = build_table(runs, tmp_path / "experiments.csv")
     assert list(df["tag"]) == ["no-hints", "hints"] and list(df["test_points"]) == [1.0, 1.0]
     assert json.loads(df["chosen_params"][0]) == {"C": 1.0}
+
+
+def test_prompt_variants_match_stored_prompts():
+    from automl_agent.experiments.prompt_store import prompt_hash
+    cases = {"28e66511f0": dict(defaults_first=False, reason_field=False, gap_text="fixed_rule"),
+             "4647ed88d8": dict(reason_field=False, gap_text="fixed_rule"),
+             "c1e930028f": dict(overfit_hints=True),
+             "ee6ac58416": dict()}
+    for h, kw in cases.items():
+        assert prompt_hash(prompts.system_prompt(20, **kw)) == h, kw
+
+
+def test_no_reason_schema_matches_old_one(tmp_path):
+    from automl_agent.agent.loop import _without_reason
+    from automl_agent.tools.schemas import tool_schemas
+    s = {x["function"]["name"]: x["function"]["parameters"] for x in _without_reason(tool_schemas("regression"))}
+    assert "reason" not in s["train_model"]["properties"] and s["train_model"]["required"] == ["model"]
+    assert "reason" not in s["finish"]["properties"]

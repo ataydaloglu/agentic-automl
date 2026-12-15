@@ -41,6 +41,10 @@ def main() -> None:
     ap.add_argument("--max-new-tokens", type=int, default=None)
     ap.add_argument("--tag", default="default", help="experiment name for results/experiments.csv, e.g. no-hints")
     ap.add_argument("--notes", default="", help="free text stored in the manifest")
+    ap.add_argument("--no-reason", action="store_true", help="do not ask for a reason with each call")
+    ap.add_argument("--no-defaults-first", action="store_true", help="let the agent choose params on a first run")
+    ap.add_argument("--gap-text", choices=["fixed_rule", "hints", "neutral"], default=None,
+                    help="gap line of the system prompt (default: hints with --overfit-hints, else neutral)")
     ap.add_argument("--overfit-hints", action="store_true",
                     help="ablation: give the agent interpreted overfit messages and simplify hints")
     args = ap.parse_args()
@@ -58,7 +62,8 @@ def main() -> None:
     model_tag = settings.transformers.model.split("/")[-1] if settings.backend == "transformers" else settings.ollama.model
     logger = RunLogger(f"{args.dataset}_seed{args.seed}_{model_tag}" + ("_hints" if args.overfit_hints else ""))
     git = git_state()  # before the run, so later edits do not change what is recorded
-    cfg = LoopConfig(max_steps=args.max_steps, overfit_hints=args.overfit_hints)
+    cfg = LoopConfig(max_steps=args.max_steps, overfit_hints=args.overfit_hints, reason_field=not args.no_reason,
+                     defaults_first=not args.no_defaults_first, gap_text=args.gap_text)
     result = run_agent(ctx, llm, logger, cfg)
 
     summary = {"dataset": args.dataset, "seed": args.seed, "budget": args.budget, "llm": model_tag, "overfit_hints": args.overfit_hints,
@@ -83,7 +88,8 @@ def main() -> None:
     logger.summary(summary)
     manifest = build_manifest(
         tag=args.tag, dataset=args.dataset, seed=args.seed, budget=args.budget, llm=llm_block(settings),
-        system_prompt=prompts.system_prompt(args.budget, cfg.overfit_hints), loop=loop_block(cfg),
+        system_prompt=prompts.system_prompt(args.budget, cfg.overfit_hints, cfg.reason_field, cfg.defaults_first,
+                                            cfg.gap_text), loop=loop_block(cfg),
         scoring={"val": asdict(load_scoring_config()), "test": asdict(load_scoring_config(split="test"))},
         git=git, summary=summary, notes=args.notes)
     write_manifest(logger.dir, manifest)
