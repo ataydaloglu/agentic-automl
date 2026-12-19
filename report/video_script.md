@@ -53,25 +53,30 @@ model is compared with the best of these, on validation and on test."
 
 **Screen:** terminal.
 
-**Run** (budget 5 keeps it to about a minute):
+**Run:** put a CSV file in the `my_data` folder (for example, copy `my_data\examples\diabetes.csv` there), then:
 ```
-python scripts\demo.py --dataset concrete_strength --budget 5 --row "cement=350,water=170,age=28"
+python scripts\demo.py --csv my_data --budget 5
 ```
+With budget 5 this takes about a minute.
 
 **Say while it runs:**
-"This is a regression dataset: predicting concrete strength. The agent gets 5 training runs. Each line here is
-one decision. You can see the model it chose, the validation score and the reason it gives, for example that
-tree ensembles usually work well on this kind of data."
+"I put a CSV file in this folder, and the agent works on it directly. I don't tell it the target or the task.
+It takes the last column as the target and sees that it is a regression problem. It also prints this choice.
+The agent gets 5 training runs. Each line here is one decision: the model it chose, the validation score, and
+the reason it gives."
+
+(Alternative with a registered dataset and a new point:
+`python scripts\demo.py --dataset concrete_strength --budget 5 --row "cement=350,water=170,age=28"`)
 
 **Point at, when it finishes:**
 - The final model the agent chose and its test score: R², with the error in the target's own units (MAE, RMSE).
 - A few held-out test rows, with the prediction next to the true value.
-- The prediction for the new point we gave on the command line.
+- The prediction for a new point, if you gave one with `--row`.
 
 **Say:**
 "The model is saved, so it can be used again later to predict new data:"
 ```
-python scripts\predict.py --model results\runs\<run>\model.joblib --row "cement=350,water=170,age=28"
+python scripts\predict.py --model results\runs\<run>\model.joblib --csv my_data\diabetes.csv --out predictions.csv
 ```
 (Copy the `<run>` folder name from the demo output.)
 

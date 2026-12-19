@@ -14,3 +14,4 @@ results/figures/*
 !**/.gitkeep
 report/report_new.docx
 ~$*
+/my_data/*.csv

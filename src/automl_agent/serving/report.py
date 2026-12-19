@@ -22,14 +22,14 @@ def score_report(bundle: ModelBundle, data: TaskData) -> dict[str, Any]:
 
 def report_lines(rep: dict[str, Any], task: str, target: str, ref_best: tuple[str, float] | None = None) -> list[str]:
     if task == "classification":
-        lines = [f"Test setinde ({rep['n']} satır): macro F1 = {rep['f1_macro']:.3f}, "
-                 f"doğruluk = {rep['accuracy']:.1%} ({rep['n_correct']}/{rep['n']} doğru)"]
+        lines = [f"On the test set ({rep['n']} rows): macro F1 = {rep['f1_macro']:.3f}, "
+                 f"accuracy = {rep['accuracy']:.1%} ({rep['n_correct']}/{rep['n']} correct)"]
     else:
-        lines = [f"Test setinde ({rep['n']} satır): R² = {rep['r2']:.3f}, "
-                 f"ortalama mutlak hata (MAE) = {rep['mae']:.3g}, RMSE = {rep['rmse']:.3g} "
-                 f"('{target}' biriminde; hedefin standart sapması {rep['target_std']:.3g})"]
+        lines = [f"On the test set ({rep['n']} rows): R² = {rep['r2']:.3f}, "
+                 f"mean absolute error (MAE) = {rep['mae']:.3g}, RMSE = {rep['rmse']:.3g} "
+                 f"(in units of '{target}'; the target's standard deviation is {rep['target_std']:.3g})"]
     if ref_best:
         main = rep["f1_macro" if task == "classification" else "r2"]
-        lines.append(f"Karşılaştırma: referansın testteki en iyisi {ref_best[0]} = {ref_best[1]:.3f} "
-                     f"(ajan {main:.3f}, fark {main - ref_best[1]:+.3f})")
+        lines.append(f"Compared with the reference: best default model on test is {ref_best[0]} = {ref_best[1]:.3f} "
+                     f"(agent {main:.3f}, difference {main - ref_best[1]:+.3f})")
     return lines

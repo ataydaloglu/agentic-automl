@@ -68,3 +68,20 @@ def test_parse_row_and_csv_loader(tmp_path):
     assert classes == ["x", "y"] and list(X.columns) == ["height", "weight", "city"] and set(y) == {0, 1}
     with pytest.raises(ValueError):
         load_csv(path, "nope", "classification")
+
+
+def test_user_csv_defaults_and_folder(tmp_path):
+    from automl_agent.data.csv_loader import find_csv, guess_task, read_user_csv
+    assert guess_task(pd.Series(["a", "b", "a"])) == "classification"
+    assert guess_task(pd.Series([0, 1, 2, 1])) == "classification"
+    assert guess_task(pd.Series([1.5, 2.25, 3.0])) == "regression"
+    assert guess_task(pd.Series(range(100))) == "regression"
+    with pytest.raises(ValueError):
+        find_csv(tmp_path)  # empty folder
+    path = tmp_path / "mine.csv"
+    _frame(30).assign(label=["x", "y", "z"] * 10).to_csv(path, index=False)
+    assert find_csv(tmp_path) == path
+    u = read_user_csv(find_csv(tmp_path))
+    assert u.target == "label" and u.task == "classification" and u.classes == ["x", "y", "z"] and len(u.notes) == 2
+    u = read_user_csv(path, target="height")
+    assert u.task == "regression" and "label" in u.X.columns

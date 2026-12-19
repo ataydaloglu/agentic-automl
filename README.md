@@ -76,6 +76,7 @@ only regenerates them. The LLM backend is chosen in `configs/llm.yaml` (default 
 python scripts/demo.py --dataset concrete_strength --budget 10 --row "cement=350,water=170,age=28"
 python scripts/demo.py --dataset phoneme --examples 4
 python scripts/demo.py --csv my_data.csv --target price --task regression
+python scripts/demo.py --csv my_data --budget 5          # the one CSV you put in my_data/; target = last column, task guessed
 ```
 
 The data is split into train and test. The agent only sees the anonymous train split through CV scores, and
