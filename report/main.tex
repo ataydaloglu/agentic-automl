@@ -21,6 +21,7 @@
 \IEEEauthorblockA{\TODO{department, university}}}
 
 \maketitle
+\tableofcontents
 
 \begin{abstract}
 We build an agentic AutoML system in which a locally run large language model (LLM) selects and tunes
@@ -47,12 +48,12 @@ AutoML, LLM agents, tool use, hyperparameter optimization, tabular data
 %=====================================================================
 \section{Introduction}
 Automated machine learning (AutoML) searches over model families and hyperparameters to find a good
-pipeline for a dataset with little human effort \cite{thornton2013autoweka,feurer2015autosklearn}. Classic
-AutoML systems use random search \cite{bergstra2012random}, Bayesian optimization or meta-learning. Large
+pipeline for a dataset with little human effort. Classic
+AutoML systems use random search, Bayesian optimization or meta-learning. Large
 language models offer a different search strategy: an LLM can propose configurations from its prior
 knowledge of machine learning, read the results, and react like a human practitioner. LLM agents that
-interleave reasoning and tool calls \cite{yao2023react,schick2023toolformer} have been applied to machine
-learning tasks \cite{zhang2023automlgpt,huang2024mlagentbench,liu2024llambo}, usually with large hosted models.
+interleave reasoning and tool calls have been applied to machine
+learning tasks, usually with large hosted models.
 
 This project asks a narrower question: with a \emph{small model running locally} on a consumer GPU, does
 the agentic feedback loop actually help, and which design choices matter? We contribute:
@@ -136,15 +137,15 @@ the reference best, values above 1 beat it. This score is not capped and is used
 \end{itemize}
 
 \subsection{Implementation}
-Python 3.14, scikit-learn 1.10 \cite{pedregosa2011sklearn}, XGBoost 3.4, Ollama serving
-\texttt{qwen3:4b-instruct} \cite{qwen3} (temperature 0.2 by default, 0.7 with fixed sampling seeds for
+Python 3.14, scikit-learn 1.10, XGBoost 3.4, Ollama serving
+\texttt{qwen3:4b-instruct} (temperature 0.2 by default, 0.7 with fixed sampling seeds for
 repeated runs), on a laptop with an RTX 3050 (4\,GB). Every run writes a manifest (LLM and settings,
 budget, system prompt hash and text, loop rules, scoring rules, git commit, results); one table collects
 all runs. Code: \url{https://github.com/ataydaloglu/agentic-automl}.
 
 %=====================================================================
 \section{Experimental Setup}
-Table~\ref{tab:data} lists the ten OpenML \cite{vanschoren2013openml} datasets. The development experiments
+Table~\ref{tab:data} lists the ten OpenML datasets. The development experiments
 (Sections~\ref{sec:size}--\ref{sec:zeroshot}) used four of them: Sonar, Phoneme, Concrete and Kin8nm. The full
 experiment (Section~\ref{sec:full}) uses all ten. Agents use 3 LLM sampling seeds and random search 5 search
 seeds, unless stated otherwise.
@@ -320,6 +321,71 @@ changed the agent's runs very little even at temperature 0.7. Only one 4B model 
 differ for larger models or harder tasks where defaults are poor.
 
 %=====================================================================
+\section{How to Run the Project}
+\subsection{Setup}
+The project runs on Windows (PowerShell) with Python 3.14. Create a virtual environment, install the
+dependencies and run the tests (about 15 seconds; they need neither the LLM nor any download):
+\begin{lstlisting}
+git clone https://github.com/ataydaloglu/agentic-automl.git
+cd agentic-automl
+python -m venv .venv
+.venv\Scripts\activate
+pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cu128
+pip install -r requirements.txt
+pytest -q tests
+\end{lstlisting}
+The agent's LLM runs in Ollama. Install Ollama from \url{https://ollama.com/download}, keep it running, and
+download the model once (about 2.5\,GB):
+\begin{lstlisting}
+ollama pull qwen3:4b-instruct
+\end{lstlisting}
+The datasets are downloaded from OpenML on first use and cached in \texttt{data\textbackslash raw}. The reference
+scores are stored in \texttt{results/reference}. The LLM backend and model are set in \texttt{configs/llm.yaml}.
+
+\subsection{Running the agent}
+One agent run on one dataset with a budget of 20 training runs:
+\begin{lstlisting}
+python scripts\run_agent.py --dataset sonar --budget 20 --tag my-test
+\end{lstlisting}
+It prints every training with the agent's reason, the chosen model, its test score and its points against the
+reference. Useful flags: \texttt{--no-feedback} (the agent never sees scores), \texttt{--one-shot} (one run,
+one-shot prompt), \texttt{--no-defaults-first}, \texttt{--search-space wide}, \texttt{--temperature} and
+\texttt{--llm-seed}. The available datasets are phoneme, magic\_telescope, steel\_plates\_fault, sonar,
+wall\_robot\_navigation, airfoil\_self\_noise, concrete\_strength, california\_housing, yacht\_hydrodynamics
+and kin8nm.
+
+\subsection{Baselines and experiments}
+Random search on the same budget (five search seeds by default), a group of agent runs over four datasets,
+and the full experiment on all ten datasets (resumable: it skips runs that are already done):
+\begin{lstlisting}
+python scripts\run_random_search.py --dataset sonar --budget 20
+.\scripts\run_group.ps1 -Tag my-test -Budget 20 -Flags "--no-feedback"
+python scripts\run_full.py --max-budget 10
+\end{lstlisting}
+Every run writes \texttt{results/runs/<run>/manifest.json} (LLM and settings, budget, prompt hash, loop rules,
+git commit and results) and adds one row to \texttt{results/experiments.csv}. The tables, figures and this
+report are regenerated with:
+\begin{lstlisting}
+python scripts\make_findings.py
+python scripts\make_figures.py
+python scripts\make_report_docx.py
+\end{lstlisting}
+
+\subsection{Demo and prediction}
+The demo lets the agent choose a model for a dataset, saves the final model, reports its test score in plain
+terms (macro F1 and accuracy, or $R^2$ with MAE and RMSE in the target's units) and predicts new points.
+A user's own CSV file can be used as well:
+\begin{lstlisting}
+python scripts\demo.py --dataset concrete_strength --budget 10 --row "cement=350,water=170,age=28"
+python scripts\demo.py --csv my_data.csv --target price --task regression
+\end{lstlisting}
+A saved model can later predict a CSV file or a single row:
+\begin{lstlisting}
+python scripts\predict.py --model results\runs\<run>\model.joblib --csv new.csv --out predictions.csv
+python scripts\predict.py --model results\runs\<run>\model.joblib --row "cement=350,water=170,age=28"
+\end{lstlisting}
+
+%=====================================================================
 \section{Conclusion}
 A small local LLM can run an agentic AutoML loop if the model is large enough (4B, not 0.5B) and the harness
 enforces simple rules such as defaults-first. The loop beats zero-shot answers and random search, especially at
@@ -329,7 +395,5 @@ Future work: larger models, harder search spaces and a tuned reference, and memo
 \TODO{revise after the full run}
 
 %=====================================================================
-\bibliographystyle{IEEEtran}
-\bibliography{refs}
 
 \end{document}

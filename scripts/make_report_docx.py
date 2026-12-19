@@ -13,6 +13,7 @@ from pathlib import Path
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
@@ -53,6 +54,14 @@ def math_text(m: str) -> str:
     m = re.sub(r"_\{([^}]*)\}", lambda x: x.group(1).translate(SUB) if x.group(1).isdigit() else x.group(1), m)
     m = m.replace("\\", "").replace("{", "").replace("}", "")
     return m
+
+
+def tt_plain(s: str) -> str:
+    """Code text: only undo escapes, no dash or quote ligatures."""
+    for a, b in ((r"\textbackslash", "\\"), (r"\_", "_"), (r"\%", "%"), (r"\&", "&"), (r"\$", "$"),
+                 ("{", ""), ("}", "")):
+        s = s.replace(a, b)
+    return s
 
 
 def plain(s: str) -> str:
@@ -101,7 +110,7 @@ def runs(s: str, ctx: Ctx, fmt=frozenset()) -> list[tuple[str, frozenset]]:
                     elif name == "emph":
                         out += runs(arg, ctx, fmt | {"i"})
                     elif name in ("texttt", "url"):
-                        out.append((plain(arg) if name == "texttt" else arg, fmt | {"tt"}))
+                        out.append((tt_plain(arg) if name == "texttt" else arg, fmt | {"tt"}))
                     elif name == "textsc":
                         out += runs(arg, ctx, fmt)
                     elif name == "TODO":
@@ -297,6 +306,47 @@ def add_table(doc, ctx, body):
                 run.font.size = Pt(11)
 
 
+def add_toc(doc) -> None:
+    """A Word table-of-contents field (levels 1-2); Word fills it in (see export_pdf)."""
+    h = doc.add_paragraph()
+    r = h.add_run("Contents")
+    r.bold = True
+    r.font.size = Pt(14)
+    p = doc.add_paragraph()
+    run = p.add_run()
+    for kind, text in (("begin", None), (None, 'TOC \\o "1-2" \\h \\z \\u'), ("separate", None),
+                       (None, None), ("end", None)):
+        if kind:
+            el = OxmlElement("w:fldChar")
+            el.set(qn("w:fldCharType"), kind)
+            run._r.append(el)
+        elif text:
+            el = OxmlElement("w:instrText")
+            el.set(qn("xml:space"), "preserve")
+            el.text = text
+            run._r.append(el)
+        else:
+            t = OxmlElement("w:t")
+            t.text = "Right-click and choose Update Field to show the contents."
+            run._r.append(t)
+    doc.add_page_break()
+
+
+def export_pdf(docx_path: Path) -> Path | None:
+    """Fill in the contents table and save a PDF next to the .docx, through Word (Windows only)."""
+    import subprocess
+    pdf = docx_path.with_suffix(".pdf")
+    ps = (f"$w = New-Object -ComObject Word.Application; $w.Visible = $false; "
+          f"$d = $w.Documents.Open('{docx_path}'); "
+          f"foreach ($t in $d.TablesOfContents) {{ $t.Update() }}; $d.Save(); "
+          f"$d.SaveAs([ref]'{pdf}', [ref]17); $d.Close([ref]0); $w.Quit()")
+    r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True)
+    if r.returncode != 0 or not pdf.exists():
+        print("PDF export skipped (needs Microsoft Word):", r.stderr.strip()[-200:])
+        return None
+    return pdf
+
+
 def first_pass_labels(body: str, ctx: Ctx) -> None:
     sec = sub = tab = fig = 0
     for m in re.finditer(r"\\(section|subsection)\*?\{|\\begin\{(table|figure)\*?\}|\\label\{([^}]*)\}", body):
@@ -346,6 +396,9 @@ def build() -> Path:
             p.add_run("\n")
 
     main = body[body.index(r"\maketitle") + len(r"\maketitle"):]
+    if main.lstrip().startswith(r"\tableofcontents"):
+        main = main.split(r"\tableofcontents", 1)[1]
+        add_toc(doc)
     sec = sub = tab = fig = 0
     pos = 0
     env_re = re.compile(r"\\begin\{(abstract|IEEEkeywords|itemize|table\*?|figure\*?|lstlisting)\}|"
@@ -449,4 +502,8 @@ def build() -> Path:
 
 
 if __name__ == "__main__":
-    print("wrote", build())
+    out = build()
+    print("wrote", out)
+    pdf = export_pdf(out)
+    if pdf:
+        print("wrote", pdf)
