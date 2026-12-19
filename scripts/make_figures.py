@@ -46,11 +46,72 @@ def load() -> pd.DataFrame:
     return d
 
 
+# English labels for the report (python scripts/make_figures.py --lang en): every text of a figure is
+# rewritten with these substring replacements just before saving, longest first.
+EN = [
+    ("LLM boyutu: 0.5B ajan olamıyor, 4B oluyor (bütçe 20)", "LLM size: 0.5B cannot act as an agent, 4B can (budget 20)"),
+    ('qwen3:4b ayar ablasyonu: en büyük etki "önce varsayılan" kuralından',
+     "qwen3:4b prompt ablation: the defaults-first rule has the largest effect"),
+    ("Bütçe × yöntem: iki ajan birbirine yakın, rastgele arama hep geride (hata çubuğu = seed sapması)",
+     "Budget × method: the two agents are close, random search stays behind (error bars = seed sd)"),
+    ("Bütçe 10, eşli fark (nokta = seed, elmas = ortalama ± sapma): sıfırın etrafında",
+     "Budget 10, paired difference (dots = seeds, diamond = mean ± sd): around zero"),
+    ("En iyi skor eğrisi, bütçe 20 (gölge: rastgele aramanın 5 seed aralığı)",
+     "Best score so far, budget 20 (shade: random search range over 5 seeds)"),
+    ("Davranış: 0.5B 1-3 eğitimden sonra bozuk cevaplara takılıyor, 4B bütçeyi kullanıyor",
+     "Behaviour: 0.5B gets stuck on invalid replies after 1-3 trainings, 4B uses the budget"),
+    ("Bütçe 10: 7 varsayılandan sonraki 3 ayar denemesinin kazancı (3 seed)",
+     "Budget 10: gain of the 3 tuning runs after the 7 defaults (3 seeds)"),
+    ('Zor ortam pilotu: geniş ayar aralığı, "önce varsayılan" kapalı, bütçe 10',
+     "Hard setting: wide search space, defaults-first off, budget 10"),
+    ("Zero-shot (tek cevap) → ajan döngüsü (3, 5 hak) → rastgele arama",
+     "Zero-shot (one answer) → agent loop (3, 5 runs) → random search"),
+    ("Ortalama puan (4 set, 1 = en iyi)", "Mean tier points (4 datasets, 1 = best)"),
+    ("Ortalama puan (4 set)", "Mean tier points (4 datasets)"),
+    ("Normalize skor (1 = referansın en iyisi)", "Normalized score (1 = reference best)"),
+    ("1 = referansın en iyisi (hata çubuğu = seed sapması)", "Normalized (1 = reference best; error bars = seed sd)"),
+    ("1 = referansın en iyi varsayılanı (noktalar = seed)", "Normalized (1 = best default; dots = seeds)"),
+    ("Geri bildirimli − geri bildirimsiz", "Feedback − no feedback"),
+    ("Deneme sayısı (kesikli dikey çizgi: 7 varsayılan bitti)", "Training run (dotted line: 7 defaults done)"),
+    ("O ana kadarki en iyi val skoru", "Best validation score so far"),
+    ("Val kazancı (ayar − en iyi varsayılan)", "Validation gain (tuned − best default)"),
+    ("Koşu başına eğitim (bütçe 20)", "Trainings per run (budget 20)"),
+    ("Koşu başına bozuk cevap", "Invalid replies per run"),
+    ("Bütçe (eğitim hakkı)", "Budget (training runs)"),
+    ("referansın\nen iyisi", "reference\nbest"),
+    ("referans\n", "reference\n"),
+    ('Ajan, "tek hakkın var" prompt\'u', "Agent, one-shot prompt"),
+    ("Ajan (bütçe 1 = zero-shot)", "Agent (budget 1 = zero-shot)"),
+    ("Ajan, geri bildirimli", "Agent, feedback"),
+    ("Ajan, geri bildirimsiz", "Agent, no feedback"),
+    ("Rastgele arama", "Random search"),
+    (" seed ort.", " seeds, mean"),
+    ("Temel (kural yok)", "Baseline (no rules)"),
+    ("+ önce varsayılan", "+ defaults first"),
+    ("+ gerekçe + overfit ipucu", "+ reason + overfit hints"),
+    ("+ gerekçe, ipucu yok", "+ reason, no hints"),
+    (" puanı", " points"),
+    (", normalize skor", ", normalized score"),
+    (" skoru farkı", " score difference"),
+]
+LANG = "tr"
+
+
+def _to_english(fig) -> None:
+    for t in fig.findobj(matplotlib.text.Text):
+        text = t.get_text()
+        for a, b in EN:
+            text = text.replace(a, b)
+        t.set_text(text)
+
+
 def save(fig, name: str) -> None:
+    if LANG == "en":
+        _to_english(fig)
     fig.tight_layout()
     fig.savefig(FIG / name, bbox_inches="tight")
     plt.close(fig)
-    print(f"wrote results/figures/{name}")
+    print(f"wrote {FIG / name}")
 
 
 def bars(ax, groups, series, width=0.18):
@@ -271,6 +332,15 @@ def fig_small(d):
 
 
 def main() -> None:
+    global FIG, LANG
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--lang", choices=["tr", "en"], default="tr")
+    ap.add_argument("--out", default=None, help="output folder (default results/figures; report/figures for en)")
+    args = ap.parse_args()
+    LANG = args.lang
+    if args.out or LANG == "en":
+        FIG = Path(args.out) if args.out else ROOT / "report" / "figures"
     FIG.mkdir(parents=True, exist_ok=True)
     d = load()
     d20 = d[(d["budget"] == 20) & d["llm_seed"].isna() & (d["search_space"] == "default")]

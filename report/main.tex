@@ -1,0 +1,350 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{listings}
+\graphicspath{{figures/}}
+\lstset{basicstyle=\ttfamily\scriptsize,breaklines=true,frame=single,columns=fullflexible}
+
+% Marks text that still waits for the full 10-dataset run. Remove before submission.
+\newcommand{\TODO}[1]{\textcolor{red}{[TODO: #1]}}
+
+\begin{document}
+
+\title{Agentic AutoML with a Small Local LLM:\\When Does the Feedback Loop Help?}
+
+\author{\IEEEauthorblockN{\TODO{author name}}
+\IEEEauthorblockA{\TODO{department, university}}}
+
+\maketitle
+
+\begin{abstract}
+We build an agentic AutoML system in which a locally run large language model (LLM) selects and tunes
+scikit-learn and XGBoost models for small tabular datasets through tool calls, under a fixed budget of
+training runs. After each call the agent reads cross-validated validation and training scores and decides
+whether to try a new model, tune the current best, or stop. The dataset identity is hidden from the agent,
+and the final model is scored once on a held-out test split against a stored reference of default-setting
+models. We study which parts of this loop matter. A 0.5B-parameter model cannot sustain the loop, while a
+4B instruction model (\texttt{qwen3:4b-instruct}) can. A simple rule, ``the first run of every model uses its
+default settings'', is the most effective single design choice. The loop clearly beats a zero-shot answer
+and random search at low budgets (test normalized score 0.93 with three runs, against 0.66 for the best
+zero-shot prompt and 0.70 for random search), and random search stays behind even at 20 runs. However, an
+agent that never sees any scores, and only has its best run picked automatically at the end, performs as
+well as the feedback agent once the budget covers one default run per model, including in a harder setting
+with poor hyperparameter values. We find that, for this model size and task family, most of the agent's value
+comes from prior knowledge of which models to try rather than from learning from results.
+\TODO{update the numbers with the 10-dataset run}
+\end{abstract}
+
+\begin{IEEEkeywords}
+AutoML, LLM agents, tool use, hyperparameter optimization, tabular data
+\end{IEEEkeywords}
+
+%=====================================================================
+\section{Introduction}
+Automated machine learning (AutoML) searches over model families and hyperparameters to find a good
+pipeline for a dataset with little human effort \cite{thornton2013autoweka,feurer2015autosklearn}. Classic
+AutoML systems use random search \cite{bergstra2012random}, Bayesian optimization or meta-learning. Large
+language models offer a different search strategy: an LLM can propose configurations from its prior
+knowledge of machine learning, read the results, and react like a human practitioner. LLM agents that
+interleave reasoning and tool calls \cite{yao2023react,schick2023toolformer} have been applied to machine
+learning tasks \cite{zhang2023automlgpt,huang2024mlagentbench,liu2024llambo}, usually with large hosted models.
+
+This project asks a narrower question: with a \emph{small model running locally} on a consumer GPU, does
+the agentic feedback loop actually help, and which design choices matter? We contribute:
+\begin{itemize}
+\item a small, fully reproducible agentic AutoML harness with strict tool schemas, a fixed budget, a hidden
+dataset identity, and per-run experiment tracking (settings, prompt hash, results);
+\item a scoring scheme against a stored reference of default-setting models on both validation and test;
+\item controlled experiments on LLM size, prompt rules, budget, feedback vs.\ no feedback, a harder
+search space, and zero-shot vs.\ loop vs.\ random search.
+\end{itemize}
+
+%=====================================================================
+\section{Related Work}
+\textbf{AutoML.} Auto-WEKA \cite{thornton2013autoweka} and Auto-sklearn \cite{feurer2015autosklearn}
+frame model selection and tuning as one combined optimization problem. Random search is a strong and simple
+baseline for hyperparameter optimization \cite{bergstra2012random}; Optuna \cite{akiba2019optuna} is a common
+modern framework. Tree ensembles such as XGBoost \cite{chen2016xgboost} remain strong on tabular data
+\cite{grinsztajn2022tree}.
+
+\textbf{LLM agents for ML.} ReAct \cite{yao2023react} interleaves reasoning with actions; Toolformer
+\cite{schick2023toolformer} teaches models to call tools. AutoML-GPT \cite{zhang2023automlgpt} uses an LLM to
+plan AutoML pipelines, MLAgentBench \cite{huang2024mlagentbench} benchmarks agents on ML experimentation, and
+LLAMBO \cite{liu2024llambo} uses an LLM inside Bayesian optimization. CAAFE \cite{hollmann2023caafe} uses an
+LLM for feature engineering. Unlike these works, we use a 4B model on local hardware and isolate the value of
+the feedback loop with a no-feedback ablation.
+
+%=====================================================================
+\section{Methodology}
+\subsection{Task and data handling}
+Each dataset is split once into an 80\% training split and a 20\% held-out test split (stratified for
+classification, seed 0). The agent only ever sees the training split, through 5-fold cross-validation.
+To prevent the LLM from recognizing a public dataset, the harness hides its identity: columns are shuffled
+and renamed \texttt{f0..fN}, the target is called \texttt{target}, class labels are integers, and a regression
+target is standardized. A test checks every tool output for the dataset name, original column names and
+labels. Preprocessing is fixed for all methods (median/most-frequent imputation, scaling, one-hot encoding).
+
+\subsection{Model catalog}
+The agent may choose from seven models per task: a linear model (logistic regression or ridge),
+$k$-NN, RBF SVM, random forest, extra trees, histogram gradient boosting and XGBoost. Each exposes 2--4
+hyperparameters with a short list of allowed values; the library default is always in the list.
+
+\subsection{Agent loop and tools}
+At each step the LLM receives a system prompt and a user message with the task type and metric, a short
+data profile (rows, feature types, missing values, skew, maximum correlation with the target), the catalog,
+the results table so far (validation score and train--validation gap per run), the best run and the runs
+left. It must answer with exactly one tool call:
+\begin{itemize}
+\item \texttt{train\_model(model, params, reason)} trains the configuration with 5-fold CV and returns the
+validation score, training score, gap, time and remaining budget;
+\item \texttt{finish(run\_id, reason)} refits the chosen run on the full training split and scores it once on
+the test split.
+\end{itemize}
+Calls are strict JSON and validated against the catalog. Invalid calls, training errors and repeated
+(cached) configurations do not use budget; the error is returned to the agent as feedback. Every call
+carries a one-sentence \texttt{reason}, which is logged into a readable episode file. If the agent does not
+finish, the best run by validation score is submitted automatically. The default system prompt is:
+\begin{lstlisting}
+You are an AutoML agent. Goal: the highest validation score (higher is better) within 20 training runs.
+Reply with exactly ONE tool call, never plain text. Tools: train_model, finish.
+Every call has a "reason": one short sentence on why you chose it (based on the results).
+Never repeat a config that is already in the results table.
+Each step, decide: try a NEW model, or TUNE the best model (change one or two params).
+The first run of every model always uses its default settings (params are ignored). So to try a new model, call train_model with the model name and empty params.
+First try several different models. Then tune the best one. If tuning stops helping, try the next best model.
+gap = train score - val score. A large gap between train and validation scores can indicate overfitting.
+When no runs are left, call finish.
+\end{lstlisting}
+
+\textbf{Defaults-first rule.} The harness enforces that the first run of each model uses its default
+hyperparameters; parameters proposed by the agent for a model's first run are dropped and the agent is
+told so. This prevents a bad first guess from ruling out a good model.
+
+\subsection{Variants}
+\begin{itemize}
+\item \textbf{No-feedback agent}: same LLM and rules, but the tool results never show any score; the agent
+only sees the list of configurations it has already chosen, and the best run by validation score is picked
+automatically at the end.
+\item \textbf{Zero-shot}: budget 1 with the default prompt, and a fair \emph{one-shot} prompt that states
+there is exactly one run and the chosen model is final.
+\item \textbf{Random search}: draws a model and one value per hyperparameter uniformly from the same catalog,
+with the same budget, splits, caching and scoring (5 search seeds).
+\item \textbf{Hard setting}: a wide search space with extreme values (e.g.\ SVM $C\in[10^{-3},10^{3}]$,
+boosting learning rate $\in[10^{-3},1]$) and the defaults-first rule turned off.
+\end{itemize}
+
+\subsection{Reference and scoring}
+A reference is computed once per dataset: all seven models with default settings, scored by 5-fold CV on the
+training split (validation) and once on the test split. The main metric is macro F1 for classification and
+$R^2$ for regression. A run is scored separately on validation and on test against the reference:
+\begin{itemize}
+\item \textbf{Tier points}: 1.0 if the score reaches the reference best (or the chosen model is a top model
+within tolerance), 0.75 for a correct model with a lower score, 0.5 for a wrong model within 90\% of the
+normalized range, and $0.25\times$normalized otherwise.
+\item \textbf{Normalized score}: $(s - s_{\min}) / (s_{\max} - s_{\min})$ over the reference models; 1 means
+the reference best, values above 1 beat it. This score is not capped and is used where the tiers saturate.
+\end{itemize}
+
+\subsection{Implementation}
+Python 3.14, scikit-learn 1.10 \cite{pedregosa2011sklearn}, XGBoost 3.4, Ollama serving
+\texttt{qwen3:4b-instruct} \cite{qwen3} (temperature 0.2 by default, 0.7 with fixed sampling seeds for
+repeated runs), on a laptop with an RTX 3050 (4\,GB). Every run writes a manifest (LLM and settings,
+budget, system prompt hash and text, loop rules, scoring rules, git commit, results); one table collects
+all runs. Code: \url{https://github.com/ataydaloglu/agentic-automl}.
+
+%=====================================================================
+\section{Experimental Setup}
+Table~\ref{tab:data} lists the ten OpenML \cite{vanschoren2013openml} datasets. The development experiments
+(Sections~\ref{sec:size}--\ref{sec:zeroshot}) used four of them: Sonar, Phoneme, Concrete and Kin8nm. The full
+experiment (Section~\ref{sec:full}) uses all ten. Agents use 3 LLM sampling seeds and random search 5 search
+seeds, unless stated otherwise.
+
+\begin{table}[t]
+\caption{Datasets (OpenML). Rows after subsampling; best default model of the reference (validation).}
+\label{tab:data}
+\centering\footnotesize
+\begin{tabular}{lrrrl}
+\toprule
+Dataset & ID & Rows & Feat. & Ref.\ best \\
+\midrule
+\multicolumn{5}{l}{\emph{Classification (macro F1)}}\\
+Phoneme & 1489 & 5404 & 5 & extra trees \\
+Magic telescope & 1120 & 5000 & 10 & hist.\ GB \\
+Steel plates fault & 40982 & 1941 & 27 & XGBoost \\
+Sonar & 40 & 208 & 60 & extra trees \\
+Wall robot navigation & 1497 & 5456 & 24 & hist.\ GB \\
+\multicolumn{5}{l}{\emph{Regression ($R^2$)}}\\
+Airfoil self noise & 44957 & 1503 & 5 & extra trees \\
+Concrete strength & 44959 & 1030 & 8 & hist.\ GB \\
+California housing & 44977 & 2000 & 8 & hist.\ GB \\
+Yacht hydrodynamics & 42370 & 308 & 6 & XGBoost \\
+Kin8nm & 189 & 3000 & 8 & SVM \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=====================================================================
+\section{Results}
+
+\subsection{LLM size and prompt rules}\label{sec:size}
+Table~\ref{tab:ablation} shows the mean tier points over the four development datasets at budget 20 (one
+seed) as rules are added to the prompt. The 0.5B model (Qwen2.5-0.5B-Instruct) breaks down after 1--3
+trainings: it echoes the results table or emits malformed calls (6.75--16 invalid replies per run), so the
+loop stops and it stays on its first model. Changing its prompt changes nothing. The 4B model performs 10--20
+trainings with almost no invalid replies. For the 4B model, the defaults-first rule raises validation points
+from 0.47 to 1.00: without it, the agent tried models with poor hyperparameters and discarded the right one.
+Adding a reason field raised test points from 0.66 to 0.78--0.80. Interpreted overfitting hints (``simplify
+the model'') made the agent's reasons mention simplification in 88\% of tuning calls, against 30\% without
+them, with no gain in score; we therefore removed them from the default prompt.
+
+\begin{table}[t]
+\caption{Prompt ablation, budget 20, four datasets: tier points (val / test).}
+\label{tab:ablation}
+\centering\footnotesize
+\begin{tabular}{lcc}
+\toprule
+Setting & 0.5B & qwen3:4b \\
+\midrule
+Baseline (no rules) & 0.59 / 0.40 & 0.47 / 0.67 \\
++ defaults first & 0.66 / 0.46 & 1.00 / 0.66 \\
++ reason + overfit hints & 0.66 / 0.46 & 1.00 / 0.80 \\
++ reason, no hints (default) & 0.66 / 0.46 & 1.00 / 0.78 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{1_llm_boyutu.png}
+\caption{Tier points per prompt setting for the 0.5B and 4B models (budget 20, four datasets).}
+\label{fig:size}
+\end{figure}
+
+\subsection{Zero-shot vs.\ agent loop vs.\ random search}\label{sec:zeroshot}
+Table~\ref{tab:zeroshot} and Fig.~\ref{fig:zeroshot} compare a single answer with the loop at small budgets.
+With the default prompt and one run, the agent always chose the simplest model (ridge or logistic
+regression), because the prompt tells it to explore first: normalized test score 0.12. With the fair one-shot
+prompt it always chose XGBoost: 0.66, better than random search with one draw (0.53). With three runs the loop
+reaches 0.93, well above both zero-shot variants and above random search (0.70). XGBoost is a good general
+prior but is not the best model on Kin8nm (SVM) or Sonar; the loop corrects this prior from results.
+
+\begin{table}[t]
+\caption{Zero-shot vs.\ loop vs.\ random search, four datasets (normalized score, val / test).}
+\label{tab:zeroshot}
+\centering\footnotesize
+\begin{tabular}{clc}
+\toprule
+Budget & Method & Normalized \\
+\midrule
+1 & Agent, default prompt & 0.04 / 0.12 \\
+1 & Agent, one-shot prompt & 0.87 / 0.66 \\
+1 & Random search & 0.67 / 0.53 \\
+3 & Agent loop & 0.87 / 0.93 \\
+3 & Random search & 0.86 / 0.70 \\
+5 & Agent loop & 0.93 / 0.89 \\
+5 & Random search & 0.86 / 0.70 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{9_zero_shot_dongu.png}
+\caption{Zero-shot (budget 1), agent loop (budgets 3 and 5) and random search; normalized score, error bars
+over seeds. The star is the one-shot prompt.}
+\label{fig:zeroshot}
+\end{figure}
+
+\subsection{Budget and the value of feedback}\label{sec:budget}
+Table~\ref{tab:budget} compares the feedback agent, the no-feedback agent and random search across budgets.
+Random search is behind at every budget, and the gap narrows but does not close at 20 runs (test points 0.64
+against 0.78--0.80). The no-feedback agent, however, matches the feedback agent once the budget covers one
+default run per model ($\geq 8$). Because both agents try every default and the final pick is by validation
+score, both always find the reference best. At budget 10 with three seeds, a paired comparison on raw scores
+(same dataset and seed) gives the feedback agent the lead in 4 of 12 pairs, the no-feedback agent in 5, and 3
+ties; both spent the three runs after the defaults on tuning and both improved their best validation score in
+6 of 12 runs. The gain from tuning after the defaults was at most 0.014 (Sonar), so there is little left for
+feedback to find.
+
+\begin{table}[t]
+\caption{Budget $\times$ method, four datasets: tier points (val / test) and normalized test score.}
+\label{tab:budget}
+\centering\footnotesize
+\begin{tabular}{clcc}
+\toprule
+B & Method & Points & Norm.\ test \\
+\midrule
+5 & Feedback agent & 0.79 / 0.60 & 0.89 \\
+5 & No-feedback agent & 0.79 / 0.55 & 0.68 \\
+5 & Random search & 0.58 / 0.42 & 0.70 \\
+8 & Feedback agent & 1.00 / 0.80 & 0.97 \\
+8 & No-feedback agent & 1.00 / 0.80 & 0.96 \\
+8 & Random search & 0.65 / 0.44 & 0.69 \\
+10 & Feedback agent & 1.00 / 0.78 & 0.88 \\
+10 & No-feedback agent & 1.00 / 0.68 & 0.95 \\
+10 & Random search & 0.65 / 0.47 & 0.68 \\
+20 & Feedback agent & 1.00 / 0.78 & 0.88 \\
+20 & No-feedback agent & 1.00 / 0.80 & 0.96 \\
+20 & Random search & 0.85 / 0.64 & 0.75 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.8\textwidth]{5_en_iyi_skor_egrisi.png}
+\caption{Best validation score so far after each training run (budget 20). The dashed horizontal line is the
+reference best; the dotted vertical line marks the end of the seven default runs. The two agents overlap on
+most datasets; random search (mean and range over 5 seeds) is slower, most clearly on Kin8nm.}
+\label{fig:curves}
+\end{figure*}
+
+\subsection{Hard setting}
+To give feedback more room, we widened the search space with poor values and turned the defaults-first rule
+off (budget 10, two seeds). Feedback still gave no advantage: the paired difference was $-0.004$ on validation
+and $-0.002$ on test (4 wins each). The feedback agent's individual choices were better on average (mean
+validation score per run $+0.028$), so it does move away from bad settings, but its best run was not better.
+Feedback can also mislead: on Kin8nm the feedback agent tried SVM once with $\gamma=0.001$, scored 0.43, and
+never returned to SVM, although SVM with default settings scores 0.845 and is the best model; both agents
+ended near 0.70. Without the defaults-first rule both agents fell from a normalized score of about 1.0 to
+0.88--0.92, so this rule is worth more than feedback.
+
+\subsection{Full experiment on ten datasets}\label{sec:full}
+\TODO{Fill in from the full run (tags full-one-shot, full-agent, full-no-feedback, full-random): zero-shot
+(default and one-shot prompt) vs.\ loop vs.\ random at budgets 1, 3, 5; feedback vs.\ no-feedback vs.\ random at
+budgets 10 and 20; per-dataset table; updated figures.}
+
+%=====================================================================
+\section{Discussion and Limitations}
+The loop is clearly useful at low budgets: a few runs let the agent correct its prior (e.g.\ XGBoost everywhere)
+with evidence, and it beats random search at every budget we tried. What saturates is the \emph{feedback} part:
+once every model has been tried with defaults, seeing the scores does not lead the 4B model to better final
+choices than a blind plan plus selection by validation score. Two reasons stand out. First, default settings
+are already close to the best on these datasets, so tuning gains are small. Second, the 4B model over-reacts to
+single results (abandoning SVM after one bad setting) and sometimes repeats configurations.
+
+\textbf{Limitations.} The development experiments used four datasets and few seeds; Sonar's test split has only
+42 rows, so its test scores are noisy. The reference uses default settings only, so the tier score saturates
+once the reference best is found; we report the uncapped normalized score for this reason. Sampling seeds
+changed the agent's runs very little even at temperature 0.7. Only one 4B model was studied, and results may
+differ for larger models or harder tasks where defaults are poor.
+
+%=====================================================================
+\section{Conclusion}
+A small local LLM can run an agentic AutoML loop if the model is large enough (4B, not 0.5B) and the harness
+enforces simple rules such as defaults-first. The loop beats zero-shot answers and random search, especially at
+low budgets. However, its value comes mostly from prior knowledge about which models to try; reading the
+scores adds little beyond picking the best run, because tuning gains over defaults are small in this setting.
+Future work: larger models, harder search spaces and a tuned reference, and memory of past datasets.
+\TODO{revise after the full run}
+
+%=====================================================================
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
