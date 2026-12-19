@@ -31,7 +31,7 @@ is small and runs locally on my laptop: Qwen3 with 4 billion parameters, served 
 
 ## 2. How the agent works (0:45 to 2:00)
 
-**Screen:** report Section 2 (Methodology), the system prompt box.
+**Screen:** report Section 2: the feedback loop diagram (Figure 1), then the system prompt box and the worked-example table.
 
 **Say:**
 "The agent gets a short summary of the data: the number of rows, the feature types, missing values and so on.
@@ -84,12 +84,12 @@ python scripts\predict.py --model results\runs\<run>\model.joblib --csv my_data\
 
 **Screen:** report figures (Section 4), one at a time.
 
-**Figure: LLM size (Figure 1).**
+**Figure: LLM size (report Figure 2).**
 "First, model size matters. A 0.5 billion parameter model could not run the loop: after one to three trainings
 it starts giving invalid answers. The 4 billion parameter model uses the whole budget with almost no invalid
 answers."
 
-**Figure: zero-shot vs. loop vs. random search (Figure 2).**
+**Figure: zero-shot vs. loop vs. random search (report Figure 3).**
 "Second, the loop helps a lot at small budgets. If the model must answer in one shot, it picks XGBoost for every
 dataset. That is a good guess, but not always right. With only three training runs, the loop reaches 0.93 of the
 best reference score on the test set, against 0.70 for random search."

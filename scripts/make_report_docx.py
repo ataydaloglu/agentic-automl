@@ -58,8 +58,8 @@ def math_text(m: str) -> str:
 
 def tt_plain(s: str) -> str:
     """Code text: only undo escapes, no dash or quote ligatures."""
-    for a, b in ((r"\textbackslash", "\\"), (r"\_", "_"), (r"\%", "%"), (r"\&", "&"), (r"\$", "$"),
-                 ("{", ""), ("}", "")):
+    for a, b in ((r"\textbackslash", "\\"), (r"\{", "\x00"), (r"\}", "\x01"), (r"\_", "_"), (r"\%", "%"), (r"\&", "&"), (r"\$", "$"),
+                 ("{", ""), ("}", ""), ("\x00", "{"), ("\x01", "}")):
         s = s.replace(a, b)
     return s
 
@@ -422,7 +422,11 @@ def build() -> Path:
         if cmd:
             heading, end = group(main, m.end() - 1)
             heading = re.sub(r"\\label\{[^}]*\}", "", heading)
-            if cmd == "section":
+            if cmd == "section" and m.group(0).endswith("*{"):  # unnumbered, e.g. the appendix
+                doc.add_page_break()
+                h = doc.add_heading(level=1)
+                add_runs(h, runs(heading, ctx))
+            elif cmd == "section":
                 sec, sub = sec + 1, 0
                 h = doc.add_heading(level=1)
                 add_runs(h, [(f"{sec}. ", frozenset())] + runs(heading, ctx))

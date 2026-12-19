@@ -112,6 +112,114 @@ When no runs are left, call finish.
 hyperparameters; parameters proposed by the agent for a model's first run are dropped and the agent is
 told so. This prevents a bad first guess from ruling out a good model.
 
+\subsection{How an episode runs: the feedback loop}\label{sec:example}
+Fig.~\ref{fig:loop} shows one episode. The LLM proposes one training run; the harness trains it with
+cross-validation and returns the scores; the results table in the next state note now contains this run; and the
+LLM chooses its next action from the updated table. This repeats until the agent calls \texttt{finish} or the
+budget is used. Only then is the chosen model refit and scored once on the held-out test split.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{0_feedback_loop.png}
+\caption{How an episode runs. Each training result is fed back to the LLM through the state note before its next
+decision; the test split is used only once, after \texttt{finish}.}
+\label{fig:loop}
+\end{figure}
+
+The rest of this subsection shows exactly what the LLM receives and returns, using one run from the full experiment:
+the Concrete dataset (regression, metric $R^2$), budget 10, feedback agent, sampling seed 0. The messages
+were rebuilt from the run log by replaying the run (\texttt{scripts/show\_conversation.py}); the replayed tool
+results match the log exactly.
+
+\textbf{Messages per turn.} Each turn the LLM receives three messages: (1) the system prompt above; (2) the
+first user message, which describes the task, the data and the model catalog and is the same in every turn;
+and (3) a fresh \emph{state note} with the results so far, the best run, the runs left and the models not yet
+tried. Earlier turns are not sent again; the state note carries their results. This keeps the context short,
+which helps a small model. The LLM must answer with exactly one tool call.
+
+\textbf{First user message.} The dataset name and column names never appear; only a numeric profile does:
+\begin{lstlisting}
+Task: regression. Metric: r2 (higher is better). Budget: 10 training runs.
+Data: 824 rows, 8 features (8 numeric, 0 categorical), missing 0.0, target continuous, skew 0.45, 1 skewed features, max abs correlation with target 0.478.
+Models and allowed param values:
+- ridge: alpha [0.01, 0.1, 1.0, 10.0, 100.0] (default 1.0); fit_intercept [true, false] (default true)
+- knn: n_neighbors [3, 5, 11, 21, 41] (default 5); weights ["uniform", "distance"] (default "uniform"); p [1, 2] (default 2)
+- svm: C [0.1, 1.0, 10.0, 100.0] (default 1.0); gamma ["scale", 0.001, 0.01, 0.1, 1.0] (default "scale"); epsilon [0.01, 0.1, 0.5, 1.0] (default 0.1)
+- random_forest: n_estimators [100, 300, 500] (default 100); max_depth [null, 5, 10, 20] (default null); min_samples_leaf [1, 2, 5, 10] (default 1); max_features ["sqrt", "log2", 0.5, 1.0] (default 1.0)
+- extra_trees: (same parameters as random_forest)
+- hist_gradient_boosting: learning_rate [0.01, 0.05, 0.1, 0.2] (default 0.1); max_iter [100, 300, 500] (default 100); max_leaf_nodes [15, 31, 63] (default 31); l2_regularization [0.0, 0.1, 1.0, 10.0] (default 0.0)
+- xgboost: n_estimators [100, 300, 500] (default 100); learning_rate [0.01, 0.05, 0.1, 0.3] (default 0.3); max_depth [3, 6, 10] (default 6); subsample [0.5, 0.8, 1.0] (default 1.0)
+Tool call format: {"name": "train_model", "arguments": {"model": "<model>", "params": {<param>: <value>}, "reason": "<one sentence>"}}
+\end{lstlisting}
+
+\textbf{Tools.} The tools are passed to the LLM as JSON schemas:
+\begin{itemize}
+\item \texttt{train\_model(model, params, reason)}: \texttt{model} is one of the seven names, \texttt{params} maps
+parameter names to allowed values (\texttt{\{\}} = defaults), \texttt{reason} is one sentence. It returns the run id,
+the full parameters, the validation score (mean of 5-fold CV) and its standard deviation, the training score, the
+gap, the fit time, whether the result came from the cache, the runs remaining and the best validation score so
+far. An invalid call returns an error message instead and uses no budget.
+\item \texttt{finish(run\_id, reason)}: submits a run (default: the best one). The run is refit on the whole
+training split and scored once on the test split; the session then ends.
+\end{itemize}
+
+\textbf{State note.} The note sent in turn 8, after the seven default runs:
+\begin{lstlisting}
+Results so far (val score, higher is better):
+1. ridge {} -> val 0.5894, gap 0.021
+2. knn {} -> val 0.6745, gap 0.129
+3. random_forest {} -> val 0.8984, gap 0.085
+4. extra_trees {} -> val 0.9036, gap 0.093
+5. svm {} -> val 0.8280, gap 0.054
+6. hist_gradient_boosting {} -> val 0.9105, gap 0.071
+7. xgboost {} -> val 0.9080, gap 0.088
+Best: run 6 hist_gradient_boosting val 0.9105.
+Runs left: 3.
+Next: call train_model (a new model, or the best model with changed params) or finish.
+\end{lstlisting}
+The LLM answered:
+\begin{lstlisting}
+{"name": "train_model", "arguments": {"model": "hist_gradient_boosting", "params": {"l2_regularization": 1, "learning_rate": 0.05, "max_iter": 500, "max_leaf_nodes": 63}, "reason": "Tune hist_gradient_boosting with higher learning rate and increased regularization to improve generalization, based on its strong initial performance."}}
+\end{lstlisting}
+
+\textbf{The whole episode.} Table~\ref{tab:episode} lists every turn. In turns 1--7 the agent tries each model
+once with default settings (in turn 2 it proposed parameters for k-NN, which the defaults-first rule replaced).
+With the three runs left it tunes three models; only the first, histogram gradient boosting, improves. In turn
+11 it calls \texttt{finish} on that run. On test the model scores $R^2=0.946$, above the best default model of the
+reference (XGBoost, 0.936). The reasons are not always consistent with the action: in turn 8 the agent writes
+``higher learning rate'' but lowers it from 0.1 to 0.05, and in turn 9 it calls XGBoost ``the best model'' although
+the best was histogram gradient boosting. The full conversation of this episode is in the Appendix.
+
+\textbf{Where the feedback changes the decision.} The episode shows the loop at work in three places.
+(1) In turn 8 the state note says ``Best: run 6 hist\_gradient\_boosting val 0.9105'', and the agent tunes exactly
+that model, citing ``its strong initial performance''. (2) After the tuned run reaches 0.9178, the next notes report
+it as the new best, and the two later tuning runs (0.906, 0.848) do not replace it. (3) In turn 11 the agent picks
+run 8 by its id and justifies the choice with its score: ``achieved the highest validation score of 0.9178''. None of
+these choices could be made without the results of the earlier runs.
+
+\begin{table}[t]
+\caption{Worked example (Concrete, budget 10): every turn of the episode.}
+\label{tab:episode}
+\centering\footnotesize
+\begin{tabular}{rlll}
+\toprule
+Turn & Tool call & Val $R^2$ & Reason (shortened) \\
+\midrule
+1 & train ridge, defaults & 0.589 & simple, often works for continuous targets \\
+2 & train knn, defaults & 0.675 & explore neighbourhood size \\
+3 & train random\_forest, defaults & 0.898 & strong baseline \\
+4 & train extra\_trees, defaults & 0.904 & similar to random forest, may score high \\
+5 & train svm, defaults & 0.828 & explore untried models \\
+6 & train hist\_gradient\_boosting, defaults & 0.911 & may beat the current best \\
+7 & train xgboost, defaults & 0.908 & try the untried xgboost \\
+8 & train hist\_gradient\_boosting, tuned & \textbf{0.918} & tune the strong model \\
+9 & train xgboost, tuned & 0.906 & tune further \\
+10 & train random\_forest, tuned & 0.848 & tune another model \\
+11 & finish run 8 & test 0.946 & highest validation score, no runs left \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{Variants}
 \begin{itemize}
 \item \textbf{No-feedback agent}: same LLM and rules, but the tool results never show any score; the agent
@@ -396,5 +504,176 @@ Future work: larger models, harder search spaces and a tuned reference, and memo
 \TODO{revise after the full run}
 
 %=====================================================================
+
+%=====================================================================
+\section*{Appendix: Full Conversation of the Worked Example}
+The complete exchange of the Concrete episode (Section~\ref{sec:example}). The system prompt and the first user
+message are given in Section~2 and are sent unchanged in every turn; below are, for each turn, the state note sent
+to the LLM and the tool call it returned. The result of each \texttt{train\_model} call appears in the next note.
+
+\textbf{Turn 1.}
+\begin{lstlisting}
+[user] Results so far: none.
+Runs left: 10.
+Models not tried yet (first run uses default settings): extra_trees, svm, knn, ridge, hist_gradient_boosting, random_forest, xgboost.
+Next: call train_model (a new model, or the best model with changed params) or finish.
+[assistant] {"name": "train_model", "arguments": {"model": "ridge", "params": {}, "reason": "Start with ridge as it is simple and often performs well with continuous targets."}}
+\end{lstlisting}
+
+\textbf{Turn 2.}
+\begin{lstlisting}
+[user] Results so far (val score, higher is better):
+1. ridge {} -> val 0.5894, gap 0.021
+Best: run 1 ridge val 0.5894.
+Runs left: 9.
+Models not tried yet (first run uses default settings): extra_trees, svm, knn, hist_gradient_boosting, random_forest, xgboost.
+Next: call train_model (a new model, or the best model with changed params) or finish.
+[assistant] {"name": "train_model", "arguments": {"model": "knn", "params": {}, "reason": "Start with a low n_neighbors to explore knn's sensitivity to neighborhood size."}}
+\end{lstlisting}
+
+\textbf{Turn 3.}
+\begin{lstlisting}
+[user] Results so far (val score, higher is better):
+1. ridge {} -> val 0.5894, gap 0.021
+2. knn {} -> val 0.6745, gap 0.129
+Best: run 2 knn val 0.6745.
+Runs left: 8.
+Models not tried yet (first run uses default settings): extra_trees, svm, hist_gradient_boosting, random_forest, xgboost.
+Next: call train_model (a new model, or the best model with changed params) or finish.
+[assistant] {"name": "train_model", "arguments": {"model": "random_forest", "params": {}, "reason": "Random Forest is a strong baseline and max_depth=10 is a reasonable exploration beyond default."}}
+\end{lstlisting}
+
+\textbf{Turn 4.}
+\begin{lstlisting}
+[user] Results so far (val score, higher is better):
+1. ridge {} -> val 0.5894, gap 0.021
+2. knn {} -> val 0.6745, gap 0.129
+3. random_forest {} -> val 0.8984, gap 0.085
+Best: run 3 random_forest val 0.8984.
+Runs left: 7.
+Models not tried yet (first run uses default settings): extra_trees, svm, hist_gradient_boosting, xgboost.
+Next: call train_model (a new model, or the best model with changed params) or finish.
+[assistant] {"name": "train_model", "arguments": {"model": "extra_trees", "params": {}, "reason": "Start exploring extra_trees as a new model, given its similarity to random_forest and potential for high performance."}}
+\end{lstlisting}
+
+\textbf{Turn 5.}
+\begin{lstlisting}
+[user] Results so far (val score, higher is better):
+1. ridge {} -> val 0.5894, gap 0.021
+2. knn {} -> val 0.6745, gap 0.129
+3. random_forest {} -> val 0.8984, gap 0.085
+4. extra_trees {} -> val 0.9036, gap 0.093
+Best: run 4 extra_trees val 0.9036.
+Runs left: 6.
+Models not tried yet (first run uses default settings): svm, hist_gradient_boosting, xgboost.
+Next: call train_model (a new model, or the best model with changed params) or finish.
+[assistant] {"name": "train_model", "arguments": {"model": "svm", "params": {}, "reason": "Explore untried models to find one with higher validation score than extra_trees."}}
+\end{lstlisting}
+
+\textbf{Turn 6.}
+\begin{lstlisting}
+[user] Results so far (val score, higher is better):
+1. ridge {} -> val 0.5894, gap 0.021
+2. knn {} -> val 0.6745, gap 0.129
+3. random_forest {} -> val 0.8984, gap 0.085
+4. extra_trees {} -> val 0.9036, gap 0.093
+5. svm {} -> val 0.8280, gap 0.054
+Best: run 4 extra_trees val 0.9036.
+Runs left: 5.
+Models not tried yet (first run uses default settings): hist_gradient_boosting, xgboost.
+Next: call train_model (a new model, or the best model with changed params) or finish.
+[assistant] {"name": "train_model", "arguments": {"model": "hist_gradient_boosting", "params": {}, "reason": "Explore a new model (hist_gradient_boosting) not yet tried, as it may offer better performance than the current best."}}
+\end{lstlisting}
+
+\textbf{Turn 7.}
+\begin{lstlisting}
+[user] Results so far (val score, higher is better):
+1. ridge {} -> val 0.5894, gap 0.021
+2. knn {} -> val 0.6745, gap 0.129
+3. random_forest {} -> val 0.8984, gap 0.085
+4. extra_trees {} -> val 0.9036, gap 0.093
+5. svm {} -> val 0.8280, gap 0.054
+6. hist_gradient_boosting {} -> val 0.9105, gap 0.071
+Best: run 6 hist_gradient_boosting val 0.9105.
+Runs left: 4.
+Models not tried yet (first run uses default settings): xgboost.
+Next: call train_model (a new model, or the best model with changed params) or finish.
+[assistant] {"name": "train_model", "arguments": {"model": "xgboost", "params": {}, "reason": "Try the untried xgboost model with default settings to explore new model performance."}}
+\end{lstlisting}
+
+\textbf{Turn 8.}
+\begin{lstlisting}
+[user] Results so far (val score, higher is better):
+1. ridge {} -> val 0.5894, gap 0.021
+2. knn {} -> val 0.6745, gap 0.129
+3. random_forest {} -> val 0.8984, gap 0.085
+4. extra_trees {} -> val 0.9036, gap 0.093
+5. svm {} -> val 0.8280, gap 0.054
+6. hist_gradient_boosting {} -> val 0.9105, gap 0.071
+7. xgboost {} -> val 0.9080, gap 0.088
+Best: run 6 hist_gradient_boosting val 0.9105.
+Runs left: 3.
+Next: call train_model (a new model, or the best model with changed params) or finish.
+[assistant] {"name": "train_model", "arguments": {"model": "hist_gradient_boosting", "params": {"l2_regularization": 1, "learning_rate": 0.05, "max_iter": 500, "max_leaf_nodes": 63}, "reason": "Tune hist_gradient_boosting with higher learning rate and increased regularization to improve generalization, based on its strong initial performance."}}
+\end{lstlisting}
+
+\textbf{Turn 9.}
+\begin{lstlisting}
+[user] Results so far (val score, higher is better):
+1. ridge {} -> val 0.5894, gap 0.021
+2. knn {} -> val 0.6745, gap 0.129
+3. random_forest {} -> val 0.8984, gap 0.085
+4. extra_trees {} -> val 0.9036, gap 0.093
+5. svm {} -> val 0.8280, gap 0.054
+6. hist_gradient_boosting {} -> val 0.9105, gap 0.071
+7. xgboost {} -> val 0.9080, gap 0.088
+8. hist_gradient_boosting {"learning_rate":0.05,"max_iter":500,"max_leaf_nodes":63,"l2_regularization":1.0} -> val 0.9178, gap 0.074
+Best: run 8 hist_gradient_boosting val 0.9178.
+Runs left: 2.
+Next: call train_model (a new model, or the best model with changed params) or finish.
+[assistant] {"name": "train_model", "arguments": {"model": "xgboost", "params": {"learning_rate": 0.05, "max_depth": 6, "subsample": 0.8}, "reason": "Tune the best model (xgboost) with slightly different parameters to improve validation score further."}}
+\end{lstlisting}
+
+\textbf{Turn 10.}
+\begin{lstlisting}
+[user] Results so far (val score, higher is better):
+1. ridge {} -> val 0.5894, gap 0.021
+2. knn {} -> val 0.6745, gap 0.129
+3. random_forest {} -> val 0.8984, gap 0.085
+4. extra_trees {} -> val 0.9036, gap 0.093
+5. svm {} -> val 0.8280, gap 0.054
+6. hist_gradient_boosting {} -> val 0.9105, gap 0.071
+7. xgboost {} -> val 0.9080, gap 0.088
+8. hist_gradient_boosting {"learning_rate":0.05,"max_iter":500,"max_leaf_nodes":63,"l2_regularization":1.0} -> val 0.9178, gap 0.074
+9. xgboost {"learning_rate":0.05,"subsample":0.8} -> val 0.9057, gap 0.078
+Best: run 8 hist_gradient_boosting val 0.9178.
+Runs left: 1.
+Next: call train_model (a new model, or the best model with changed params) or finish.
+[assistant] {"name": "train_model", "arguments": {"model": "random_forest", "params": {"max_depth": 10, "max_features": "log2", "min_samples_leaf": 5}, "reason": "Tune the best model (random_forest) with parameters that might improve performance based on initial results."}}
+\end{lstlisting}
+
+\textbf{Turn 11.}
+\begin{lstlisting}
+[user] Results so far (val score, higher is better):
+1. ridge {} -> val 0.5894, gap 0.021
+2. knn {} -> val 0.6745, gap 0.129
+3. random_forest {} -> val 0.8984, gap 0.085
+4. extra_trees {} -> val 0.9036, gap 0.093
+5. svm {} -> val 0.8280, gap 0.054
+6. hist_gradient_boosting {} -> val 0.9105, gap 0.071
+7. xgboost {} -> val 0.9080, gap 0.088
+8. hist_gradient_boosting {"learning_rate":0.05,"max_iter":500,"max_leaf_nodes":63,"l2_regularization":1.0} -> val 0.9178, gap 0.074
+9. xgboost {"learning_rate":0.05,"subsample":0.8} -> val 0.9057, gap 0.078
+10. random_forest {"max_depth":10,"min_samples_leaf":5,"max_features":"log2"} -> val 0.8484, gap 0.066
+Best: run 8 hist_gradient_boosting val 0.9178.
+Runs left: 0.
+No runs left. Call finish: {"name": "finish", "arguments": {"reason": "..."}}
+[assistant] {"name": "finish", "arguments": {"run_id": 8, "reason": "Hist Gradient Boosting achieved the highest validation score of 0.9178, with minimal overfitting gap, and no more runs are left."}}
+\end{lstlisting}
+
+\textbf{Result of finish.}
+\begin{lstlisting}
+{"status": "ok", "final_run_id": 8, "model": "hist_gradient_boosting", "params": {"learning_rate": 0.05, "max_iter": 500, "max_leaf_nodes": 63, "l2_regularization": 1.0}, "metric": "r2", "val_score": 0.9178, "test_score": 0.9457, "runs_used": 10}
+\end{lstlisting}
 
 \end{document}
