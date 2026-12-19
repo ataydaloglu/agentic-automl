@@ -191,6 +191,14 @@ def feedback_section(d: pd.DataFrame) -> list[str]:
 
 MAIN_CONCLUSIONS = """## Ana çıkarımlar
 
+- **10 setlik tam deney (en güvenilir sonuç, aşağıda):** Ajan döngüsü bütçe 10'da 10 setin hepsinde referansın
+  en iyisine ulaşıyor ve rastgele aramayı açıkça geçiyor (test normalize 0.95–0.98'e 0.86). Bütçe 3–5'te ise ajan,
+  rastgele arama ve "tek hak" zero-shot (hep xgboost) birbirine yakın; 4 setteki büyük düşük bütçe farkı
+  genellenmedi. Geri bildirim yine fark yaratmadı; bütçe 20'de geri bildirimli ajan tekrara düşüp haklarını
+  kullanamadı.
+
+Aşağıdaki ilk maddeler 4 setlik geliştirme deneylerinden:
+
 - **Döngü özellikle düşük bütçede değerli.** 3 hakla ajan döngüsü testte rastgele aramayı açıkça geçiyor
   (normalize 0.93'e 0.70). Zero-shot'ı da geçiyor: aynı prompt'la tek cevap 0.12, "tek hakkın var" prompt'uyla
   0.66.
@@ -416,7 +424,27 @@ def full_section(d: pd.DataFrame) -> list[str]:
 
 FULL_READING = """### Yorum
 
-(Deney bitince yazılacak.)
+- **10 sette düşük bütçe tablosu 4 setteki kadar net değil.** Bütçe 3 ve 5'te ajan döngüsü ile rastgele arama
+  val'de neredeyse aynı (normalize 0.91–0.95'e 0.93–0.94). Set bazında bütçe 3'te ajan 4 sette, rastgele arama 6
+  sette önde. Testteki fark (0.94'e 0.86) büyük ölçüde Sonar'dan geliyor. Sonar'ın test seti 42 satır, rastgele
+  arama orada çok düşük alıyor. Sonar hariç bütçe 3'te ajan 0.938, rastgele arama 0.935.
+- **Tek hak prompt'u güçlü bir başlangıç.** Ajan tek cevapta 10 setin hepsinde xgboost seçiyor: val 0.94, test
+  0.85 (Sonar hariç 0.95). Bu setlerde xgboost varsayılanı çoğu zaman en iyiye çok yakın. Aynı prompt'la tek cevap
+  ise yine çok kötü (0.05), çünkü ajan ilk adımda hep en basit modeli seçiyor.
+- **Ajanın net üstünlüğü bütçe 10'da görülüyor.** 7 modelin hepsini varsayılanla denediği için 30 koşunun hepsinde
+  referansın en iyi modelini buluyor ve doğru model seçiyor. Rastgele arama bunu koşuların %80'inde deniyor, %70'inde
+  doğru seçiyor. Val normalize 1.02'ye 0.96, test 0.95–0.98'e 0.86. En büyük fark Kin8nm'de (SVM; ajan 1.00,
+  rastgele arama 0.66).
+- **Bütçe 20'de rastgele arama yaklaşıyor** (val 1.00, test 0.90; Sonar hariç 0.99). Ajanlar 1.02 / 0.96–1.01.
+- **Geri bildirim yine fark yaratmadı.** Bütçe 10'da 30 eşleşmenin 18'i eşit, 6'şar galibiyet. Bütçe 20'de geri
+  bildirimsiz ajan biraz önde: val'de 15'e 6, test normalize 1.01'e 0.96. Bunun sebebi de bir davranış sorunu:
+  geri bildirimli ajan bütçe 20'de 30 koşunun 22'sinde aynı ayarları tekrar tekrar istedi ve döngü durduruldu
+  (stuck_repeating). Ortalama 20 haktan sadece 14.7'sini kullandı. Geri bildirimsiz ajan her zaman 20 hakkı da
+  kullandı.
+- **Sonuç:** 10 sette ajan döngüsünün değeri "7 modeli sistemli deneyip en iyisini kesin bulmak". Bütçe bunu
+  karşılayınca (8–10) hem rastgele aramadan hem tek cevaptan güvenilir şekilde daha iyi. Çok düşük bütçede
+  (3–5) güçlü bir varsayılan tahmin (xgboost) ve rastgele arama ajana yakın. 4 setteki "3 hakta bile büyük fark"
+  sonucu 10 sete genellenmedi.
 """
 
 
@@ -430,6 +458,8 @@ FIGURES = [
     ("7_tuning_gain.png", "Bütçe 10: varsayılanlardan sonraki ayar denemelerinin kazancı"),
     ("9_zero_shot_loop.png", "Zero-shot (bütçe 1), ajan döngüsü (3, 5) ve rastgele arama"),
     ("8_hard_setting.png", "Zor ortam pilotu: geniş ayar aralığı, önce-varsayılan kapalı, bütçe 10"),
+    ("10_full_budget.png", "Tam deney, 10 set: bütçeye göre zero-shot, ajan döngüsü ve rastgele arama"),
+    ("11_full_datasets_b10.png", "Tam deney, bütçe 10: set bazında test normalize skoru"),
 ]
 
 

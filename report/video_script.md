@@ -90,17 +90,17 @@ it starts giving invalid answers. The 4 billion parameter model uses the whole b
 answers."
 
 **Figure: zero-shot vs. loop vs. random search (report Figure 3).**
-"Second, the loop helps a lot at small budgets. If the model must answer in one shot, it picks XGBoost for every
-dataset. That is a good guess, but not always right. With only three training runs, the loop reaches 0.93 of the
-best reference score on the test set, against 0.70 for random search."
+"Second, the loop against a single answer and random search. If the model must answer in one shot, it picks
+XGBoost for every dataset. That is a good guess, but not always right."
 
-**Figure: full experiment, 10 datasets (Figure 10 / 11 in `results\figures`).**
-"I repeated this on all ten datasets, with three seeds for the agent and five for random search. On ten datasets,
-the one-shot answer reaches 0.85 on the test set. The agent loop reaches 0.94 with three runs, and random search
-0.86. With ten runs the agent reaches 0.95 to 0.98, and random search stays at 0.86."
-<!-- TODO: add the budget-20 numbers when the full run finishes. -->
+**Figure: full experiment, 10 datasets (report Figures 5 and 6).**
+"I ran the main comparison on all ten datasets: 290 runs, with three seeds for the agent and five for random
+search. With only three to five runs, the agent and random search are close; on the validation score both reach
+about 0.93 of the best reference model. The clear win comes at ten runs: the agent tries every model once, finds
+the best model family on every dataset, and reaches 0.95 to 0.98 on the test set, against 0.86 for random search.
+At twenty runs random search catches up to 0.90."
 
-**Figure: budget × method, feedback vs. no feedback (Figure 3 or 10).**
+**Figure: feedback vs. no feedback (report Figure 5 and Table 5).**
 "A surprising result: an agent that never sees any scores, and just plans its runs, does as well as the agent with
 feedback once the budget is large enough to try every model once. On ten datasets at budget 10, the two agents
 were tied in 18 of 30 paired runs, and each won 6. The reason is that tuning beyond default settings gains very

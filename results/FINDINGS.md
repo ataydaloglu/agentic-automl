@@ -5,6 +5,14 @@ Puanlar 4 setin ortalaması, 1.0 en iyi.
 
 ## Ana çıkarımlar
 
+- **10 setlik tam deney (en güvenilir sonuç, aşağıda):** Ajan döngüsü bütçe 10'da 10 setin hepsinde referansın
+  en iyisine ulaşıyor ve rastgele aramayı açıkça geçiyor (test normalize 0.95–0.98'e 0.86). Bütçe 3–5'te ise ajan,
+  rastgele arama ve "tek hak" zero-shot (hep xgboost) birbirine yakın; 4 setteki büyük düşük bütçe farkı
+  genellenmedi. Geri bildirim yine fark yaratmadı; bütçe 20'de geri bildirimli ajan tekrara düşüp haklarını
+  kullanamadı.
+
+Aşağıdaki ilk maddeler 4 setlik geliştirme deneylerinden:
+
 - **Döngü özellikle düşük bütçede değerli.** 3 hakla ajan döngüsü testte rastgele aramayı açıkça geçiyor
   (normalize 0.93'e 0.70). Zero-shot'ı da geçiyor: aynı prompt'la tek cevap 0.12, "tek hakkın var" prompt'uyla
   0.66.
@@ -39,16 +47,16 @@ Puanlar 4 setin ortalaması, 1.0 en iyi.
 
 ## Veri seti bazında test puanı
 
-| Deney | concrete_strength | kin8nm | phoneme | sonar |
-|---|---|---|---|---|
-| 0.5b-baseline | 0.50 | 0.13 | 0.75 | 0.21 |
-| qwen3-baseline | 1.00 | 0.19 | 0.50 | 1.00 |
-| 0.5b-defaults-first | 0.50 | 0.14 | 1.00 | 0.21 |
-| qwen3-defaults-first | 1.00 | 1.00 | 0.50 | 0.13 |
-| 0.5b-reason-hints | 0.50 | 0.14 | 1.00 | 0.21 |
-| qwen3-reason-hints | 1.00 | 1.00 | 1.00 | 0.21 |
-| 0.5b-no-hints | 0.50 | 0.14 | 1.00 | 0.21 |
-| qwen3-no-hints | 1.00 | 1.00 | 1.00 | 0.13 |
+| Deney | airfoil_self_noise | california_housing | concrete_strength | kin8nm | magic_telescope | phoneme | sonar | steel_plates_fault | wall_robot_navigation | yacht_hydrodynamics |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0.5b-baseline | – | – | 0.50 | 0.13 | – | 0.75 | 0.21 | – | – | – |
+| qwen3-baseline | – | – | 1.00 | 0.19 | – | 0.50 | 1.00 | – | – | – |
+| 0.5b-defaults-first | – | – | 0.50 | 0.14 | – | 1.00 | 0.21 | – | – | – |
+| qwen3-defaults-first | – | – | 1.00 | 1.00 | – | 0.50 | 0.13 | – | – | – |
+| 0.5b-reason-hints | – | – | 0.50 | 0.14 | – | 1.00 | 0.21 | – | – | – |
+| qwen3-reason-hints | – | – | 1.00 | 1.00 | – | 1.00 | 0.21 | – | – | – |
+| 0.5b-no-hints | – | – | 0.50 | 0.14 | – | 1.00 | 0.21 | – | – | – |
+| qwen3-no-hints | – | – | 1.00 | 1.00 | – | 1.00 | 0.13 | – | – | – |
 
 ## Döngü işe yarıyor mu? Geri bildirimli ajan, geri bildirimsiz ajan, rastgele arama
 
@@ -232,6 +240,74 @@ Zero-shot cevapları (bütçe 1'de seçilen model): concrete_strength: ridge; ki
   skorlar (0.93 ve 0.89) birbirine yakın. Kin8nm'de iki bütçede de en iyi model (SVM) denenmedi.
 
 
+## Tam deney: 10 veri seti
+
+Varsayılan ayarlar (önce varsayılan açık, gerekçe alanı, ipucu yok), qwen3:4b-instruct, sıcaklık 0.7. Ajanlar 3 LLM seed'i, rastgele arama 5 seed. Bütçe 1'de geri bildirimli ajan = aynı prompt'la zero-shot. Normalize skor: 1 = referansın en iyi varsayılan modeli. ± = seed'ler arası sapma (önce her seed için setlerin ortalaması alınıyor).
+
+| Bütçe | Yöntem | Val puanı | Test puanı | Val normalize | Test normalize | Test normalize medyan | En iyiyi denedi | Doğru seçti | Koşu |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | Ajan, tek hak prompt'u (zero-shot) | 0.81 | 0.72 | 0.94 ± 0.00 | 0.85 ± 0.00 | 0.99 | 20% | 70% | 30 |
+| 1 | Ajan, geri bildirimli | 0.01 | 0.01 | 0.05 ± 0.00 | 0.05 ± 0.00 | 0.00 | 0% | 0% | 30 |
+| 1 | Rastgele arama | 0.63 | 0.63 | 0.73 ± 0.39 | 0.67 ± 0.41 | 0.93 | 32% | 58% | 50 |
+| 3 | Ajan, geri bildirimli | 0.62 | 0.77 | 0.91 ± 0.00 | 0.94 ± 0.01 | 0.98 | 7% | 43% | 30 |
+| 3 | Rastgele arama | 0.76 | 0.69 | 0.93 ± 0.03 | 0.86 ± 0.03 | 0.96 | 42% | 66% | 50 |
+| 5 | Ajan, geri bildirimli | 0.79 | 0.71 | 0.95 ± 0.00 | 0.93 ± 0.00 | 1.00 | 50% | 70% | 30 |
+| 5 | Rastgele arama | 0.78 | 0.69 | 0.94 ± 0.02 | 0.86 ± 0.03 | 0.98 | 52% | 66% | 50 |
+| 10 | Ajan, geri bildirimli | 1.00 | 0.91 | 1.02 ± 0.00 | 0.95 ± 0.01 | 1.00 | 100% | 100% | 30 |
+| 10 | Ajan, geri bildirimsiz | 1.00 | 0.90 | 1.00 ± 0.00 | 0.98 ± 0.00 | 1.00 | 100% | 97% | 30 |
+| 10 | Rastgele arama | 0.84 | 0.72 | 0.96 ± 0.01 | 0.86 ± 0.02 | 0.99 | 80% | 70% | 50 |
+| 20 | Ajan, geri bildirimli | 1.00 | 0.90 | 1.02 ± 0.00 | 0.96 ± 0.01 | 1.00 | 100% | 97% | 30 |
+| 20 | Ajan, geri bildirimsiz | 1.00 | 0.96 | 1.02 ± 0.00 | 1.01 ± 0.01 | 1.00 | 100% | 97% | 30 |
+| 20 | Rastgele arama | 0.92 | 0.80 | 1.00 ± 0.01 | 0.90 ± 0.02 | 1.00 | 96% | 80% | 50 |
+
+Bütçe 10, eşli fark geri bildirimli − geri bildirimsiz (30 eşleşme, ham skor): val +0.0013 (gb önde 7, eşit 16, gbsiz önde 7); test -0.0037 (gb önde 6, eşit 18, gbsiz önde 6).
+
+Bütçe 20, eşli fark geri bildirimli − geri bildirimsiz (30 eşleşme, ham skor): val -0.0004 (gb önde 6, eşit 9, gbsiz önde 15); test -0.0066 (gb önde 9, eşit 9, gbsiz önde 12).
+
+Set bazında test normalize skoru, bütçe 20:
+
+| Set | Ajan, geri bildirimli | Ajan, geri bildirimsiz | Rastgele arama |
+|---|---|---|---|
+| airfoil_self_noise | 1.00 | 1.00 | 0.99 |
+| california_housing | 1.00 | 1.01 | 0.96 |
+| concrete_strength | 1.03 | 1.00 | 1.00 |
+| kin8nm | 1.00 | 1.00 | 0.97 |
+| magic_telescope | 1.04 | 0.99 | 0.98 |
+| phoneme | 0.99 | 0.99 | 0.96 |
+| sonar | 0.51 | 0.95 | 0.07 |
+| steel_plates_fault | 1.04 | 1.19 | 1.09 |
+| wall_robot_navigation | 1.00 | 0.99 | 1.00 |
+| yacht_hydrodynamics | 1.00 | 1.00 | 1.00 |
+
+Zero-shot seçimleri, tek hak prompt'u: airfoil_self_noise: xgboost; california_housing: xgboost; concrete_strength: xgboost; kin8nm: xgboost; magic_telescope: xgboost; phoneme: xgboost; sonar: xgboost; steel_plates_fault: xgboost; wall_robot_navigation: xgboost; yacht_hydrodynamics: xgboost.
+
+Zero-shot seçimleri, aynı prompt (bütçe 1): airfoil_self_noise: ridge; california_housing: ridge; concrete_strength: ridge; kin8nm: ridge; magic_telescope: logistic_regression; phoneme: logistic_regression; sonar: logistic_regression; steel_plates_fault: logistic_regression; wall_robot_navigation: logistic_regression; yacht_hydrodynamics: ridge.
+
+### Yorum
+
+- **10 sette düşük bütçe tablosu 4 setteki kadar net değil.** Bütçe 3 ve 5'te ajan döngüsü ile rastgele arama
+  val'de neredeyse aynı (normalize 0.91–0.95'e 0.93–0.94). Set bazında bütçe 3'te ajan 4 sette, rastgele arama 6
+  sette önde. Testteki fark (0.94'e 0.86) büyük ölçüde Sonar'dan geliyor. Sonar'ın test seti 42 satır, rastgele
+  arama orada çok düşük alıyor. Sonar hariç bütçe 3'te ajan 0.938, rastgele arama 0.935.
+- **Tek hak prompt'u güçlü bir başlangıç.** Ajan tek cevapta 10 setin hepsinde xgboost seçiyor: val 0.94, test
+  0.85 (Sonar hariç 0.95). Bu setlerde xgboost varsayılanı çoğu zaman en iyiye çok yakın. Aynı prompt'la tek cevap
+  ise yine çok kötü (0.05), çünkü ajan ilk adımda hep en basit modeli seçiyor.
+- **Ajanın net üstünlüğü bütçe 10'da görülüyor.** 7 modelin hepsini varsayılanla denediği için 30 koşunun hepsinde
+  referansın en iyi modelini buluyor ve doğru model seçiyor. Rastgele arama bunu koşuların %80'inde deniyor, %70'inde
+  doğru seçiyor. Val normalize 1.02'ye 0.96, test 0.95–0.98'e 0.86. En büyük fark Kin8nm'de (SVM; ajan 1.00,
+  rastgele arama 0.66).
+- **Bütçe 20'de rastgele arama yaklaşıyor** (val 1.00, test 0.90; Sonar hariç 0.99). Ajanlar 1.02 / 0.96–1.01.
+- **Geri bildirim yine fark yaratmadı.** Bütçe 10'da 30 eşleşmenin 18'i eşit, 6'şar galibiyet. Bütçe 20'de geri
+  bildirimsiz ajan biraz önde: val'de 15'e 6, test normalize 1.01'e 0.96. Bunun sebebi de bir davranış sorunu:
+  geri bildirimli ajan bütçe 20'de 30 koşunun 22'sinde aynı ayarları tekrar tekrar istedi ve döngü durduruldu
+  (stuck_repeating). Ortalama 20 haktan sadece 14.7'sini kullandı. Geri bildirimsiz ajan her zaman 20 hakkı da
+  kullandı.
+- **Sonuç:** 10 sette ajan döngüsünün değeri "7 modeli sistemli deneyip en iyisini kesin bulmak". Bütçe bunu
+  karşılayınca (8–10) hem rastgele aramadan hem tek cevaptan güvenilir şekilde daha iyi. Çok düşük bütçede
+  (3–5) güçlü bir varsayılan tahmin (xgboost) ve rastgele arama ajana yakın. 4 setteki "3 hakta bile büyük fark"
+  sonucu 10 sete genellenmedi.
+
+
 ## Grafikler
 
 `python scripts/make_figures.py` ile yeniden üretilir.
@@ -271,6 +347,14 @@ Zero-shot cevapları (bütçe 1'de seçilen model): concrete_strength: ridge; ki
 **Zor ortam pilotu: geniş ayar aralığı, önce-varsayılan kapalı, bütçe 10**
 
 ![Zor ortam pilotu: geniş ayar aralığı, önce-varsayılan kapalı, bütçe 10](figures/8_hard_setting.png)
+
+**Tam deney, 10 set: bütçeye göre zero-shot, ajan döngüsü ve rastgele arama**
+
+![Tam deney, 10 set: bütçeye göre zero-shot, ajan döngüsü ve rastgele arama](figures/10_full_budget.png)
+
+**Tam deney, bütçe 10: set bazında test normalize skoru**
+
+![Tam deney, bütçe 10: set bazında test normalize skoru](figures/11_full_datasets_b10.png)
 
 
 ## Yorum

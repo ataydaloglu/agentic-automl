@@ -34,12 +34,14 @@ zero-shot answers and random search and study which design choices matter. A 0.5
 4B instruction model (\texttt{qwen3:4b-instruct}) can. A simple rule, ``the first run of every model uses its
 default settings'', is the most effective single design choice. The loop clearly beats a zero-shot answer
 and random search at low budgets (test normalized score 0.93 with three runs, against 0.66 for the best
-zero-shot prompt and 0.70 for random search), and random search stays behind even at 20 runs. However, an
-agent that never sees any scores, and only has its best run picked automatically at the end, performs as
-well as the feedback agent once the budget covers one default run per model, including in a harder setting
-with poor hyperparameter values: for this model size and task family, most of the agent's value comes from
-prior knowledge of which models to try rather than from learning from results.
-\TODO{update the numbers with the 10-dataset run}
+zero-shot prompt and 0.70 for random search) on four development datasets. A full experiment on ten datasets (290 runs) qualifies this: with three to five
+runs the loop and random search are close (validation 0.91--0.95 for both), while with ten runs the loop
+reliably finds the best model family on every dataset and clearly beats random search (test 0.95--0.98 against
+0.86). An agent that never sees any scores, and only has its best run picked automatically at the end,
+performs as well as the feedback agent once the budget covers one default run per model, including in a
+harder setting with poor hyperparameter values: for this model size and task family, most of the agent's value
+comes from prior knowledge of which models to try and from trying them systematically, rather than from
+learning from results.
 \end{abstract}
 
 
@@ -327,6 +329,7 @@ regression), because the prompt tells it to explore first: normalized test score
 prompt it always chose XGBoost: 0.66, better than random search with one draw (0.53). With three runs the loop
 reaches 0.93, well above both zero-shot variants and above random search (0.70). XGBoost is a good general
 prior but is not the best model on Kin8nm (SVM) or Sonar; the loop corrects this prior from results.
+On ten datasets (Section~\ref{sec:full}) this low-budget gap becomes much smaller.
 
 \begin{table}[t]
 \caption{Zero-shot vs.\ loop vs.\ random search, four datasets (normalized score, val / test).}
@@ -410,20 +413,92 @@ ended near 0.70. Without the defaults-first rule both agents fell from a normali
 0.88--0.92, so this rule is worth more than feedback.
 
 \subsection{Full experiment on ten datasets}\label{sec:full}
-\TODO{Fill in from the full run (tags full-one-shot, full-agent, full-no-feedback, full-random): zero-shot
-(default and one-shot prompt) vs.\ loop vs.\ random at budgets 1, 3, 5; feedback vs.\ no-feedback vs.\ random at
-budgets 10 and 20; per-dataset table; updated figures.}
+The development experiments above used four datasets. To check whether the findings hold more generally, we
+repeated the main comparisons on all ten datasets with three LLM sampling seeds each (temperature 0.7) and five
+seeds for random search: zero-shot (budget 1, both prompts), the agent loop and random search at budgets 1, 3
+and 5, and the feedback agent, the no-feedback agent and random search at budgets 10 and 20. This is 290 runs
+in total, which took 4.4 hours on the laptop GPU; none failed. Table~\ref{tab:full} gives the averages,
+Figure~\ref{fig:full} plots them against the budget and Figure~\ref{fig:fullsets} shows each dataset at budget 10.
+
+\begin{table}[t]
+\caption{Full experiment on ten datasets: mean normalized score (val / test), the test score without Sonar, and
+the share of runs in which the reference's best model family was tried.}
+\label{tab:full}
+\centering\footnotesize
+\begin{tabular}{cllcc}
+\toprule
+Budget & Method & Val / test & Test w/o Sonar & Best family tried \\
+\midrule
+1 & Agent, one-shot prompt & 0.94 / 0.85 & 0.95 & 20\% \\
+1 & Agent, default prompt & 0.05 / 0.05 & 0.00 & 0\% \\
+1 & Random search & 0.73 / 0.67 & 0.73 & 32\% \\
+3 & Agent loop & 0.91 / 0.94 & 0.94 & 7\% \\
+3 & Random search & 0.93 / 0.86 & 0.94 & 42\% \\
+5 & Agent loop & 0.95 / 0.93 & 0.94 & 50\% \\
+5 & Random search & 0.94 / 0.86 & 0.94 & 52\% \\
+10 & Agent, feedback & 1.02 / 0.95 & 1.00 & 100\% \\
+10 & Agent, no feedback & 1.00 / 0.98 & 1.00 & 100\% \\
+10 & Random search & 0.96 / 0.86 & 0.95 & 80\% \\
+20 & Agent, feedback & 1.02 / 0.96 & 1.01 & 100\% \\
+20 & Agent, no feedback & 1.02 / 1.01 & 1.02 & 100\% \\
+20 & Random search & 1.00 / 0.90 & 0.99 & 96\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{10_full_budget.png}
+\caption{Full experiment on ten datasets: normalized score against the budget (log scale) for the agent loop,
+the no-feedback agent and random search; the star is the one-shot prompt. Error bars: standard deviation over
+seeds.}
+\label{fig:full}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{11_full_datasets_b10.png}
+\caption{Full experiment, budget 10: test normalized score per dataset (mean over seeds).}
+\label{fig:fullsets}
+\end{figure}
+
+\textbf{Low budgets (1--5 runs).} On ten datasets the low-budget picture is less clear-cut than on four. The
+one-shot prompt again chooses XGBoost on every dataset and scores 0.94 on validation, because XGBoost with
+default settings is close to the best model on most of these datasets. With three or five runs, the agent loop
+and random search reach almost the same validation score (0.91--0.95); at budget 3 the agent is ahead on four
+datasets and random search on six. The test averages favour the agent (0.94 against 0.86), but this gap comes
+almost entirely from Sonar, whose 42-row test split punishes random search heavily: without Sonar both methods
+score 0.94. The large low-budget advantage of the loop seen on four datasets (Section~\ref{sec:zeroshot})
+therefore does not generalize.
+
+\textbf{Budget 10.} With ten runs the agent tries every model with default settings (the defaults-first rule) and
+then tunes the best. In all 30 runs it trained the reference's best model family and submitted a run at least as
+good as the reference best on validation (normalized 1.02), while random search tried that family in 80\% of the
+runs and reached 0.96. The clearest case is Kin8nm, where the best model is an SVM: the agent scores 1.00 on test
+and random search 0.66. Averaged over all datasets the agent scores 0.95--0.98 on test against 0.86 for random
+search.
+
+\textbf{Budget 20 and feedback.} Random search closes most of the gap at 20 runs (1.00 / 0.90). As on four
+datasets, feedback does not help: at budget 10 the paired comparison over 30 (dataset, seed) pairs gives 6 wins
+for each agent and 18 ties on test, and at budget 20 the no-feedback agent is slightly ahead (validation better
+in 15 pairs, worse in 6; test normalized 1.01 against 0.96). At budget 20 the feedback agent also showed a
+behaviour problem: in 22 of 30 runs it asked for configurations it had already tried so often that the harness
+stopped the episode, so it used only 14.7 of its 20 runs on average. The no-feedback agent always used all 20.
 
 %=====================================================================
 \section{Discussion and Limitations}
-The loop is clearly useful at low budgets: a few runs let the agent correct its prior (e.g.\ XGBoost everywhere)
-with evidence, and it beats random search at every budget we tried. What saturates is the \emph{feedback} part:
+The loop is useful, but in a specific way. Its most reliable benefit is systematic coverage: with enough runs
+to try every model once (eight to ten), it always finds the best model family and beats random search on all
+our datasets. At very small budgets, a strong prior (XGBoost with defaults) and random search come close to the
+loop; the four-dataset development results overstated the low-budget gap. What saturates is the \emph{feedback} part:
 once every model has been tried with defaults, seeing the scores does not lead the 4B model to better final
 choices than a blind plan plus selection by validation score. Two reasons stand out. First, default settings
 are already close to the best on these datasets, so tuning gains are small. Second, the 4B model over-reacts to
-single results (abandoning SVM after one bad setting) and sometimes repeats configurations.
+single results (abandoning SVM after one bad setting) and repeats configurations; at budget 20 this ended 22
+of 30 feedback episodes early.
 
-\textbf{Limitations.} The development experiments used four datasets and few seeds; Sonar's test split has only
+\textbf{Limitations.} The development experiments used four datasets and few seeds, and the full experiment
+ten datasets with three LLM seeds; Sonar's test split has only
 42 rows, so its test scores are noisy. The reference uses default settings only, so the tier score saturates
 once the reference best is found; we report the uncapped normalized score for this reason. Sampling seeds
 changed the agent's runs very little even at temperature 0.7. Only one 4B model was studied, and results may
@@ -497,11 +572,12 @@ python scripts\predict.py --model results\runs\<run>\model.joblib --row "cement=
 %=====================================================================
 \section{Conclusion}
 A small local LLM can run an agentic AutoML loop if the model is large enough (4B, not 0.5B) and the harness
-enforces simple rules such as defaults-first. The loop beats zero-shot answers and random search, especially at
-low budgets. However, its value comes mostly from prior knowledge about which models to try; reading the
-scores adds little beyond picking the best run, because tuning gains over defaults are small in this setting.
-Future work: larger models, harder search spaces and a tuned reference, and memory of past datasets.
-\TODO{revise after the full run}
+enforces simple rules such as defaults-first. On ten datasets, the loop beats random search clearly once the
+budget allows every model to be tried (ten runs), and it then always finds the best model family; at three to
+five runs it is about as good as random search and a good one-shot guess. Its value comes mostly from prior
+knowledge about which models to try and from trying them systematically; reading the scores adds little beyond
+picking the best run, because tuning gains over defaults are small in this setting. Future work: larger
+models, harder search spaces and a tuned reference, and memory of past datasets.
 
 %=====================================================================
 
