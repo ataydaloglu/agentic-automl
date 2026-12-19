@@ -350,15 +350,15 @@ FEEDBACK_READING = """### Yorum
 
 
 FIGURES = [
-    ("1_llm_boyutu.png", "LLM boyutu: 0.5B ve 4B, her ayarda val/test puanı"),
-    ("2_ayar_ablasyonu.png", "qwen3:4b ayar ablasyonu"),
-    ("3_butce_yontem.png", "Bütçe × yöntem (normalize skor)"),
-    ("4_butce10_esli_fark.png", "Bütçe 10: geri bildirimli − geri bildirimsiz, set bazında eşli fark"),
-    ("5_en_iyi_skor_egrisi.png", "Her denemeden sonra o ana kadarki en iyi val skoru (bütçe 20)"),
-    ("6_davranis.png", "Davranış: eğitim sayısı ve bozuk cevaplar"),
-    ("7_ayar_kazanci.png", "Bütçe 10: varsayılanlardan sonraki ayar denemelerinin kazancı"),
-    ("9_zero_shot_dongu.png", "Zero-shot (bütçe 1), ajan döngüsü (3, 5) ve rastgele arama"),
-    ("8_zor_ortam.png", "Zor ortam pilotu: geniş ayar aralığı, önce-varsayılan kapalı, bütçe 10"),
+    ("1_llm_size.png", "LLM boyutu: 0.5B ve 4B, her ayarda val/test puanı"),
+    ("2_prompt_ablation.png", "qwen3:4b ayar ablasyonu"),
+    ("3_budget_method.png", "Bütçe × yöntem (normalize skor)"),
+    ("4_budget10_paired_diff.png", "Bütçe 10: geri bildirimli − geri bildirimsiz, set bazında eşli fark"),
+    ("5_best_score_curve.png", "Her denemeden sonra o ana kadarki en iyi val skoru (bütçe 20)"),
+    ("6_behaviour.png", "Davranış: eğitim sayısı ve bozuk cevaplar"),
+    ("7_tuning_gain.png", "Bütçe 10: varsayılanlardan sonraki ayar denemelerinin kazancı"),
+    ("9_zero_shot_loop.png", "Zero-shot (bütçe 1), ajan döngüsü (3, 5) ve rastgele arama"),
+    ("8_hard_setting.png", "Zor ortam pilotu: geniş ayar aralığı, önce-varsayılan kapalı, bütçe 10"),
 ]
 
 

@@ -94,7 +94,7 @@ EN = [
     (", normalize skor", ", normalized score"),
     (" skoru farkı", " score difference"),
 ]
-LANG = "tr"
+LANG = "en"
 
 
 def _to_english(fig) -> None:
@@ -141,7 +141,7 @@ def fig_llm_size(d20):
     axes[0].set_ylabel("Ortalama puan (4 set, 1 = en iyi)")
     axes[0].legend(loc="upper left")
     fig.suptitle("LLM boyutu: 0.5B ajan olamıyor, 4B oluyor (bütçe 20)")
-    save(fig, "1_llm_boyutu.png")
+    save(fig, "1_llm_size.png")
 
 
 def fig_ablation(d20):
@@ -156,7 +156,7 @@ def fig_ablation(d20):
     ax.set_ylabel("Ortalama puan (4 set)")
     ax.legend(loc="upper left")
     ax.set_title("qwen3:4b ayar ablasyonu: en büyük etki \"önce varsayılan\" kuralından")
-    save(fig, "2_ayar_ablasyonu.png")
+    save(fig, "2_prompt_ablation.png")
 
 
 def fig_budget(d):
@@ -177,7 +177,7 @@ def fig_budget(d):
     axes[0].set_ylabel("Normalize skor (1 = referansın en iyisi)")
     axes[0].legend(loc="lower right")
     fig.suptitle("Bütçe × yöntem: iki ajan birbirine yakın, rastgele arama hep geride (hata çubuğu = seed sapması)")
-    save(fig, "3_butce_yontem.png")
+    save(fig, "3_budget_method.png")
 
 
 def fig_paired(d):
@@ -195,7 +195,7 @@ def fig_paired(d):
         ax.set_title(f"{split.capitalize()} skoru farkı")
     axes[0].set_ylabel("Geri bildirimli − geri bildirimsiz")
     fig.suptitle("Bütçe 10, eşli fark (nokta = seed, elmas = ortalama ± sapma): sıfırın etrafında")
-    save(fig, "4_butce10_esli_fark.png")
+    save(fig, "4_budget10_paired_diff.png")
 
 
 def curve(run: str, budget: int) -> list[float]:
@@ -239,7 +239,7 @@ def fig_curves(d):
         ax.set_ylabel("O ana kadarki en iyi val skoru")
     axes[0, 0].legend(fontsize=8, loc="lower right")
     fig.suptitle("En iyi skor eğrisi, bütçe 20 (gölge: rastgele aramanın 5 seed aralığı)")
-    save(fig, "5_en_iyi_skor_egrisi.png")
+    save(fig, "5_best_score_curve.png")
 
 
 def fig_behavior(d20):
@@ -259,7 +259,7 @@ def fig_behavior(d20):
     axes[0].axhline(20, color="black", ls="--", lw=0.8)
     axes[0].legend(loc="center left")
     fig.suptitle("Davranış: 0.5B 1-3 eğitimden sonra bozuk cevaplara takılıyor, 4B bütçeyi kullanıyor")
-    save(fig, "6_davranis.png")
+    save(fig, "6_behaviour.png")
 
 
 def fig_tuning(d):
@@ -276,7 +276,7 @@ def fig_tuning(d):
     ax.set_ylabel("Val kazancı (ayar − en iyi varsayılan)")
     ax.legend()
     ax.set_title("Bütçe 10: 7 varsayılandan sonraki 3 ayar denemesinin kazancı (3 seed)")
-    save(fig, "7_ayar_kazanci.png")
+    save(fig, "7_tuning_gain.png")
 
 
 def fig_hard(d):
@@ -303,7 +303,7 @@ def fig_hard(d):
     lo = np.nanmin(x[["val_normalized", "test_normalized"]].values)
     axes[0].set_ylim(max(0, lo - 0.05), None)
     fig.suptitle("Zor ortam pilotu: geniş ayar aralığı, \"önce varsayılan\" kapalı, bütçe 10")
-    save(fig, "8_zor_ortam.png")
+    save(fig, "8_hard_setting.png")
 
 
 def fig_small(d):
@@ -328,19 +328,19 @@ def fig_small(d):
     axes[0].set_ylabel("1 = referansın en iyisi (hata çubuğu = seed sapması)")
     axes[0].legend(loc="lower right", fontsize=8)
     fig.suptitle("Zero-shot (tek cevap) → ajan döngüsü (3, 5 hak) → rastgele arama")
-    save(fig, "9_zero_shot_dongu.png")
+    save(fig, "9_zero_shot_loop.png")
 
 
 def main() -> None:
     global FIG, LANG
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("--lang", choices=["tr", "en"], default="tr")
-    ap.add_argument("--out", default=None, help="output folder (default results/figures; report/figures for en)")
+    ap.add_argument("--lang", choices=["en", "tr"], default="en", help="labels: English (default) or Turkish")
+    ap.add_argument("--out", default=None, help="output folder (default results/figures, copied to report/figures)")
     args = ap.parse_args()
     LANG = args.lang
-    if args.out or LANG == "en":
-        FIG = Path(args.out) if args.out else ROOT / "report" / "figures"
+    if args.out:
+        FIG = Path(args.out)
     FIG.mkdir(parents=True, exist_ok=True)
     d = load()
     d20 = d[(d["budget"] == 20) & d["llm_seed"].isna() & (d["search_space"] == "default")]
@@ -353,6 +353,12 @@ def main() -> None:
     fig_tuning(d)
     fig_hard(d)
     fig_small(d)
+    if not args.out:  # the report uses the same English figures
+        import shutil
+        rep = ROOT / "report" / "figures"
+        rep.mkdir(parents=True, exist_ok=True)
+        for png in FIG.glob("*.png"):
+            shutil.copy2(png, rep / png.name)
 
 
 if __name__ == "__main__":

@@ -238,39 +238,39 @@ Zero-shot cevapları (bütçe 1'de seçilen model): concrete_strength: ridge; ki
 
 **LLM boyutu: 0.5B ve 4B, her ayarda val/test puanı**
 
-![LLM boyutu: 0.5B ve 4B, her ayarda val/test puanı](figures/1_llm_boyutu.png)
+![LLM boyutu: 0.5B ve 4B, her ayarda val/test puanı](figures/1_llm_size.png)
 
 **qwen3:4b ayar ablasyonu**
 
-![qwen3:4b ayar ablasyonu](figures/2_ayar_ablasyonu.png)
+![qwen3:4b ayar ablasyonu](figures/2_prompt_ablation.png)
 
 **Bütçe × yöntem (normalize skor)**
 
-![Bütçe × yöntem (normalize skor)](figures/3_butce_yontem.png)
+![Bütçe × yöntem (normalize skor)](figures/3_budget_method.png)
 
 **Bütçe 10: geri bildirimli − geri bildirimsiz, set bazında eşli fark**
 
-![Bütçe 10: geri bildirimli − geri bildirimsiz, set bazında eşli fark](figures/4_butce10_esli_fark.png)
+![Bütçe 10: geri bildirimli − geri bildirimsiz, set bazında eşli fark](figures/4_budget10_paired_diff.png)
 
 **Her denemeden sonra o ana kadarki en iyi val skoru (bütçe 20)**
 
-![Her denemeden sonra o ana kadarki en iyi val skoru (bütçe 20)](figures/5_en_iyi_skor_egrisi.png)
+![Her denemeden sonra o ana kadarki en iyi val skoru (bütçe 20)](figures/5_best_score_curve.png)
 
 **Davranış: eğitim sayısı ve bozuk cevaplar**
 
-![Davranış: eğitim sayısı ve bozuk cevaplar](figures/6_davranis.png)
+![Davranış: eğitim sayısı ve bozuk cevaplar](figures/6_behaviour.png)
 
 **Bütçe 10: varsayılanlardan sonraki ayar denemelerinin kazancı**
 
-![Bütçe 10: varsayılanlardan sonraki ayar denemelerinin kazancı](figures/7_ayar_kazanci.png)
+![Bütçe 10: varsayılanlardan sonraki ayar denemelerinin kazancı](figures/7_tuning_gain.png)
 
 **Zero-shot (bütçe 1), ajan döngüsü (3, 5) ve rastgele arama**
 
-![Zero-shot (bütçe 1), ajan döngüsü (3, 5) ve rastgele arama](figures/9_zero_shot_dongu.png)
+![Zero-shot (bütçe 1), ajan döngüsü (3, 5) ve rastgele arama](figures/9_zero_shot_loop.png)
 
 **Zor ortam pilotu: geniş ayar aralığı, önce-varsayılan kapalı, bütçe 10**
 
-![Zor ortam pilotu: geniş ayar aralığı, önce-varsayılan kapalı, bütçe 10](figures/8_zor_ortam.png)
+![Zor ortam pilotu: geniş ayar aralığı, önce-varsayılan kapalı, bütçe 10](figures/8_hard_setting.png)
 
 
 ## Yorum

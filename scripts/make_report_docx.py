@@ -421,7 +421,12 @@ def build() -> Path:
             cap, _ = group(inner, inner.index(r"\caption{") + len(r"\caption"))
             caption(doc, [(f"Fig. {fig}. ", frozenset())] + runs(cap, ctx))
     out = REPORT / "report.docx"
-    doc.save(out)
+    try:
+        doc.save(out)
+    except PermissionError:  # report.docx is open in Word: write next to it instead
+        out = REPORT / "report_new.docx"
+        doc.save(out)
+        print("report.docx is open in Word, so the new version went to report_new.docx")
     return out
 
 

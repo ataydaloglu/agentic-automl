@@ -12,3 +12,5 @@ results/figures/*
 !results/figures/*.png
 # results/reference and results/tables are kept: they are the stored baseline results
 !**/.gitkeep
+report/report_new.docx
+~$*
