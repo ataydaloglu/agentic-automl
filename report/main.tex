@@ -15,7 +15,7 @@
 
 \begin{document}
 
-\title{Agentic AutoML with a Small Local LLM:\\When Does the Feedback Loop Help?}
+\title{An LLM-Based Agent for Budget-Constrained\\AutoML on Tabular Data}
 
 \author{\IEEEauthorblockN{\TODO{author name}}
 \IEEEauthorblockA{\TODO{department, university}}}
@@ -29,21 +29,19 @@ scikit-learn and XGBoost models for small tabular datasets through tool calls, u
 training runs. After each call the agent reads cross-validated validation and training scores and decides
 whether to try a new model, tune the current best, or stop. The dataset identity is hidden from the agent,
 and the final model is scored once on a held-out test split against a stored reference of default-setting
-models. We study which parts of this loop matter. A 0.5B-parameter model cannot sustain the loop, while a
+models; a demo saves the chosen model and uses it to predict new points. We evaluate the agent against
+zero-shot answers and random search and study which design choices matter. A 0.5B-parameter model cannot sustain the loop, while a
 4B instruction model (\texttt{qwen3:4b-instruct}) can. A simple rule, ``the first run of every model uses its
 default settings'', is the most effective single design choice. The loop clearly beats a zero-shot answer
 and random search at low budgets (test normalized score 0.93 with three runs, against 0.66 for the best
 zero-shot prompt and 0.70 for random search), and random search stays behind even at 20 runs. However, an
 agent that never sees any scores, and only has its best run picked automatically at the end, performs as
 well as the feedback agent once the budget covers one default run per model, including in a harder setting
-with poor hyperparameter values. We find that, for this model size and task family, most of the agent's value
-comes from prior knowledge of which models to try rather than from learning from results.
+with poor hyperparameter values: for this model size and task family, most of the agent's value comes from
+prior knowledge of which models to try rather than from learning from results.
 \TODO{update the numbers with the 10-dataset run}
 \end{abstract}
 
-\begin{IEEEkeywords}
-AutoML, LLM agents, tool use, hyperparameter optimization, tabular data
-\end{IEEEkeywords}
 
 %=====================================================================
 \section{Introduction}
@@ -55,10 +53,13 @@ knowledge of machine learning, read the results, and react like a human practiti
 interleave reasoning and tool calls have been applied to machine
 learning tasks, usually with large hosted models.
 
-This project asks a narrower question: with a \emph{small model running locally} on a consumer GPU, does
-the agentic feedback loop actually help, and which design choices matter? We contribute:
+This project builds such an agent with a \emph{small model running locally} on a consumer GPU: given a
+tabular dataset and a budget of training runs, the agent chooses, trains and tunes models through tool calls
+and returns a final model that can predict new data. We then measure how well it works and which design
+choices matter: the model size, the prompt rules, the budget, the feedback from results, and a comparison
+with zero-shot answers and random search. We contribute:
 \begin{itemize}
-\item a small, fully reproducible agentic AutoML harness with strict tool schemas, a fixed budget, a hidden
+\item a small, fully reproducible agentic AutoML system with strict tool schemas, a fixed budget, a hidden
 dataset identity, and per-run experiment tracking (settings, prompt hash, results);
 \item a scoring scheme against a stored reference of default-setting models on both validation and test;
 \item controlled experiments on LLM size, prompt rules, budget, feedback vs.\ no feedback, a harder
