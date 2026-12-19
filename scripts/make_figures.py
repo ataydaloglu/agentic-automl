@@ -97,12 +97,20 @@ EN = [
 LANG = "en"
 
 
+def _en(text: str) -> str:
+    for a, b in EN:
+        text = text.replace(a, b)
+    return text
+
+
 def _to_english(fig) -> None:
+    for ax in fig.axes:  # tick labels are redrawn from the axis formatter, so set them on the axis
+        for axis in (ax.xaxis, ax.yaxis):
+            fmt = axis.get_major_formatter()
+            if isinstance(fmt, matplotlib.ticker.FixedFormatter):
+                axis.set_major_formatter(matplotlib.ticker.FixedFormatter([_en(s) for s in fmt.seq]))
     for t in fig.findobj(matplotlib.text.Text):
-        text = t.get_text()
-        for a, b in EN:
-            text = text.replace(a, b)
-        t.set_text(text)
+        t.set_text(_en(t.get_text()))
 
 
 def save(fig, name: str) -> None:
@@ -122,7 +130,7 @@ def bars(ax, groups, series, width=0.18):
         b = ax.bar(x + (i - (k - 1) / 2) * width, vals, width, label=label, color=color, alpha=alpha,
                    hatch=hatch, edgecolor="white")
         ax.bar_label(b, fmt="%.2f", fontsize=7, padding=1)
-    ax.set_xticks(x, groups)
+    ax.set_xticks(x, [_en(g) if LANG == "en" else g for g in groups])
 
 
 def fig_llm_size(d20):
@@ -257,7 +265,7 @@ def fig_behavior(d20):
         ax.set_title(title)
         ax.tick_params(axis="x", labelsize=8, rotation=12)
     axes[0].axhline(20, color="black", ls="--", lw=0.8)
-    axes[0].legend(loc="center left")
+    axes[0].legend(loc="upper left", bbox_to_anchor=(0, 0.93))
     fig.suptitle("Davranış: 0.5B 1-3 eğitimden sonra bozuk cevaplara takılıyor, 4B bütçeyi kullanıyor")
     save(fig, "6_behaviour.png")
 
