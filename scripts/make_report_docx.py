@@ -4,7 +4,7 @@
 
 Handles the LaTeX subset that main.tex uses: sections, itemize, tables (tabular with booktabs), figures,
 lstlisting, \\textbf/\\emph/\\texttt/\\url, \\cite (numbered in order of first use, IEEE style), \\ref and simple
-math. \\TODO{...} stays red. Layout is IEEE-like: one column, Times New Roman 10 pt, numbered captions.
+math. \\TODO{...} stays red. Layout: a plain report, Times New Roman 12 pt, numbered sections, captions below.
 """
 import re
 import unicodedata
@@ -13,6 +13,7 @@ from pathlib import Path
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -215,31 +216,46 @@ def bib_text(e: dict) -> str:
 
 
 # ---------------------------------------------------------------- document
+def _tnr(style) -> None:
+    """Times New Roman for every script; drop theme fonts, which would win over the name."""
+    style.font.name = "Times New Roman"
+    rpr = style.element.get_or_add_rPr()
+    fonts = rpr.find(qn("w:rFonts"))
+    for a in ("w:asciiTheme", "w:hAnsiTheme", "w:eastAsiaTheme", "w:cstheme"):
+        fonts.attrib.pop(qn(a), None)
+    for a in ("w:ascii", "w:hAnsi", "w:eastAsia", "w:cs"):
+        fonts.set(qn(a), "Times New Roman")
+
+
 def setup(doc: Document) -> None:
+    """Plain report look: one column, Times New Roman 12 pt, 1.15 line spacing, 2.5 cm margins."""
     st = doc.styles["Normal"]
-    st.font.name = "Times New Roman"
-    st.font.size = Pt(10)
-    st.paragraph_format.space_after = Pt(4)
-    for name, size in (("Heading 1", 11), ("Heading 2", 10)):
+    _tnr(st)
+    st.font.size = Pt(12)
+    st.paragraph_format.space_after = Pt(6)
+    st.paragraph_format.line_spacing = 1.15
+    for name, size in (("Heading 1", 14), ("Heading 2", 12), ("List Bullet", 12)):
         h = doc.styles[name]
-        h.font.name = "Times New Roman"
+        _tnr(h)
         h.font.size = Pt(size)
-        h.font.bold = name == "Heading 1"
-        h.font.italic = name == "Heading 2"
-        h.font.color.rgb = RGBColor(0, 0, 0)
-        h.paragraph_format.space_before = Pt(10)
-        h.paragraph_format.space_after = Pt(4)
+        if name.startswith("Heading"):
+            h.font.bold = True
+            h.font.italic = False
+            h.font.color.rgb = RGBColor(0, 0, 0)
+            h.paragraph_format.space_before = Pt(18 if name == "Heading 1" else 12)
+            h.paragraph_format.space_after = Pt(6)
     for s in doc.sections:
-        s.left_margin = s.right_margin = Cm(2.0)
-        s.top_margin = s.bottom_margin = Cm(2.0)
+        s.left_margin = s.right_margin = Cm(2.5)
+        s.top_margin = s.bottom_margin = Cm(2.5)
 
 
 def caption(doc, text_items, before=False):
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_after = Pt(12)
     add_runs(p, text_items)
     for r in p.runs:
-        r.font.size = Pt(9)
+        r.font.size = Pt(11)
     return p
 
 
@@ -278,8 +294,7 @@ def add_table(doc, ctx, body):
             p.paragraph_format.space_after = Pt(0)
             add_runs(p, runs(val, ctx, frozenset({"b"}) if ri in header_end else frozenset()))
             for run in p.runs:
-                run.font.size = Pt(9)
-    doc.add_paragraph()
+                run.font.size = Pt(11)
 
 
 def first_pass_labels(body: str, ctx: Ctx) -> None:
@@ -287,13 +302,13 @@ def first_pass_labels(body: str, ctx: Ctx) -> None:
     for m in re.finditer(r"\\(section|subsection)\*?\{|\\begin\{(table|figure)\*?\}|\\label\{([^}]*)\}", body):
         if m.group(1) == "section":
             sec, sub = sec + 1, 0
-            last = ROMAN[sec - 1]
+            last = str(sec)
         elif m.group(1) == "subsection":
             sub += 1
-            last = f"{ROMAN[sec - 1]}-{chr(64 + sub)}"
+            last = f"{sec}.{sub}"
         elif m.group(2) == "table":
             tab += 1
-            last = ROMAN[tab - 1]
+            last = str(tab)
         elif m.group(2) == "figure":
             fig += 1
             last = str(fig)
@@ -316,7 +331,8 @@ def build() -> Path:
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     r = p.add_run(re.sub(r"\s+", " ", plain(title.replace("\\\\", " "))))
-    r.font.size = Pt(20)
+    r.font.size = Pt(18)
+    r.bold = True
     author, _ = group(body, body.index(r"\author{") + len(r"\author"))
     for part in re.findall(r"\\IEEEauthorblock[NA]\{", author):
         pass
@@ -326,7 +342,7 @@ def build() -> Path:
         k = author.find(r"\IEEEauthorblock" + name)
         if k >= 0:
             arg, _ = group(author, k + len(r"\IEEEauthorblock" + name))
-            add_runs(p, runs(arg, ctx, frozenset({"i"}) if name == "A" else frozenset()))
+            add_runs(p, runs(arg, ctx))
             p.add_run("\n")
 
     main = body[body.index(r"\maketitle") + len(r"\maketitle"):]
@@ -356,11 +372,11 @@ def build() -> Path:
             if cmd == "section":
                 sec, sub = sec + 1, 0
                 h = doc.add_heading(level=1)
-                add_runs(h, [(f"{ROMAN[sec - 1]}. ", frozenset())] + [(t.upper(), f) for t, f in runs(heading, ctx)])
+                add_runs(h, [(f"{sec}. ", frozenset())] + runs(heading, ctx))
             else:
                 sub += 1
                 h = doc.add_heading(level=2)
-                add_runs(h, [(f"{chr(64 + sub)}. ", frozenset())] + runs(heading, ctx))
+                add_runs(h, [(f"{sec}.{sub} ", frozenset())] + runs(heading, ctx))
             lab = re.match(r"\s*\\label\{[^}]*\}", main[end:])
             pos = end + (lab.end() if lab else 0)
             continue
@@ -370,13 +386,13 @@ def build() -> Path:
         if m.group(0).startswith(r"\bibliography"):
             _, end = group(main, m.end() - 1)
             h = doc.add_heading(level=1)
-            add_runs(h, [("REFERENCES", frozenset())])
+            add_runs(h, [("References", frozenset())])
             for n, key in enumerate(ctx.cites, 1):
                 q = doc.add_paragraph()
                 q.paragraph_format.left_indent = Cm(0.7)
                 q.paragraph_format.first_line_indent = Cm(-0.7)
                 rr = q.add_run(f"[{n}]  " + (bib_text(bib[key]) if key in bib else f"MISSING {key}"))
-                rr.font.size = Pt(8.5)
+                rr.font.size = Pt(11)
             pos = end
             continue
         name = env.rstrip("*")
@@ -385,12 +401,14 @@ def build() -> Path:
         inner = main[m.end():stop]
         pos = stop + len(end_tag)
         if name == "abstract":
+            h = doc.add_heading(level=1)
+            add_runs(h, [("Abstract", frozenset())])
             q = doc.add_paragraph()
             q.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-            add_runs(q, [("Abstract—", frozenset({"b", "i"}))] + [(t, f | {"b"}) for t, f in runs(inner, ctx)])
+            add_runs(q, runs(inner, ctx))
         elif name == "IEEEkeywords":
             q = doc.add_paragraph()
-            add_runs(q, [("Index Terms—", frozenset({"b", "i"}))] + [(t, f | {"b"}) for t, f in runs(inner, ctx)])
+            add_runs(q, [("Keywords: ", frozenset({"b"}))] + [(t, f | {"i"}) for t, f in runs(inner, ctx)])
         elif name == "itemize":
             for item in re.split(r"\\item\s*", inner)[1:]:
                 q = doc.add_paragraph(style="List Bullet")
@@ -403,15 +421,15 @@ def build() -> Path:
                 q.paragraph_format.left_indent = Cm(0.5)
                 rr = q.add_run(line)
                 rr.font.name = "Consolas"
-                rr.font.size = Pt(8)
+                rr.font.size = Pt(9)
                 rr.font.color.rgb = GREY
             doc.add_paragraph()
         elif name == "table":
             tab += 1
             cap, _ = group(inner, inner.index(r"\caption{") + len(r"\caption"))
-            caption(doc, [(f"TABLE {ROMAN[tab - 1]}\n", frozenset())] + [(t.upper(), f) for t, f in runs(cap, ctx)])
             tb = re.search(r"\\begin\{tabular\}\{[^}]*\}(.*?)\\end\{tabular\}", inner, re.S)
             add_table(doc, ctx, tb.group(1))
+            caption(doc, [(f"Table {tab}: ", frozenset({"b"}))] + runs(cap, ctx))
         elif name == "figure":
             fig += 1
             img = re.search(r"\\includegraphics(\[[^\]]*\])?\{([^}]*)\}", inner).group(2)
@@ -419,7 +437,7 @@ def build() -> Path:
             q.alignment = WD_ALIGN_PARAGRAPH.CENTER
             q.add_run().add_picture(str(REPORT / "figures" / img), width=Cm(16 if env.endswith("*") else 14))
             cap, _ = group(inner, inner.index(r"\caption{") + len(r"\caption"))
-            caption(doc, [(f"Fig. {fig}. ", frozenset())] + runs(cap, ctx))
+            caption(doc, [(f"Figure {fig}: ", frozenset({"b"}))] + runs(cap, ctx))
     out = REPORT / "report.docx"
     try:
         doc.save(out)
