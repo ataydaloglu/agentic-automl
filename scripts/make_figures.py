@@ -339,6 +339,63 @@ def fig_small(d):
     save(fig, "9_zero_shot_loop.png")
 
 
+FULL = [("full-agent", "Agent, feedback (budget 1 = zero-shot)", "#2563eb"),
+        ("full-no-feedback", "Agent, no feedback", "#f59e0b"), ("full-random", "Random search", "#6b7280")]
+
+
+def fig_full(d):
+    """Full experiment, all datasets: normalized score by budget and method (labels written in English)."""
+    x = d[d["tag"].isin([t for t, _, _ in FULL] + ["full-one-shot"])]
+    if x.empty:
+        return
+    n_ds = x["dataset"].nunique()
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.2), sharey=True)
+    for ax, split in zip(axes, ("val", "test")):
+        for tag, label, color in FULL:
+            per_rep = x[x["tag"] == tag].groupby(["budget", "rep"])[f"{split}_normalized"].mean()
+            if per_rep.empty:
+                continue
+            g = per_rep.groupby("budget").agg(["mean", "std"])
+            ax.errorbar(g.index, g["mean"], yerr=g["std"].fillna(0), marker="o", capsize=3, color=color, label=label)
+        o = x[x["tag"] == "full-one-shot"].groupby("rep")[f"{split}_normalized"].mean()
+        if len(o):
+            ax.errorbar([1], [o.mean()], yerr=[o.std() if len(o) > 1 else 0], marker="*", ms=13, capsize=3,
+                        color="#16a34a", ls="none", label="Agent, one-shot prompt")
+        ax.axhline(1, color="black", lw=0.8, ls="--")
+        ax.set_xscale("log")
+        ticks = sorted(x["budget"].unique())
+        ax.set_xticks(ticks, [str(t) for t in ticks])
+        ax.minorticks_off()
+        ax.set_xlabel("Budget (training runs, log scale)")
+        ax.set_title(f"{split.capitalize()}, normalized score")
+    axes[0].set_ylabel("Normalized (1 = reference best; error bars = seed sd)")
+    axes[0].legend(loc="lower right", fontsize=8)
+    fig.suptitle(f"Full experiment, {n_ds} datasets: zero-shot, agent loop and random search by budget")
+    save(fig, "10_full_budget.png")
+
+
+def fig_full_datasets(d):
+    """Full experiment: test normalized score per dataset at budget 10, per method."""
+    x = d[d["tag"].isin([t for t, _, _ in FULL]) & (d["budget"] == 10)]
+    if x.empty:
+        return
+    datasets = sorted(x["dataset"].unique())
+    fig, ax = plt.subplots(figsize=(11, 4))
+    w = 0.27
+    for i, (tag, label, color) in enumerate(FULL):
+        v = [x[(x["tag"] == tag) & (x["dataset"] == ds)]["test_normalized"].mean() for ds in datasets]
+        ax.bar(np.arange(len(datasets)) + (i - 1) * w, v, w, color=color, label=label.split(" (")[0],
+               edgecolor="white")
+    ax.axhline(1, color="black", lw=0.8, ls="--")
+    ax.set_xticks(range(len(datasets)), [s.replace("_", " ") for s in datasets], rotation=20, ha="right")
+    ax.set_ylabel("Test normalized (1 = reference best)")
+    lo = np.nanmin(x["test_normalized"].groupby([x["tag"], x["dataset"]]).mean().values)
+    ax.set_ylim(min(0, lo - 0.05), 1.25)
+    ax.legend(fontsize=8, loc="upper center", ncol=3)
+    ax.set_title("Full experiment, budget 10: test normalized score per dataset (mean over seeds)")
+    save(fig, "11_full_datasets_b10.png")
+
+
 def main() -> None:
     global FIG, LANG
     import argparse
@@ -361,6 +418,8 @@ def main() -> None:
     fig_tuning(d)
     fig_hard(d)
     fig_small(d)
+    fig_full(d)
+    fig_full_datasets(d)
     if not args.out:  # the report uses the same English figures
         import shutil
         rep = ROOT / "report" / "figures"

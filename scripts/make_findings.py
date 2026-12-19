@@ -349,6 +349,77 @@ FEEDBACK_READING = """### Yorum
 """
 
 
+FULL = [("full-one-shot", "Ajan, tek hak prompt'u (zero-shot)"), ("full-agent", "Ajan, geri bildirimli"),
+        ("full-no-feedback", "Ajan, geri bildirimsiz"), ("full-random", "Rastgele arama")]
+
+
+def _rep(d: pd.DataFrame) -> pd.Series:
+    """Repetition id: the random-search seed from the run name, else the LLM seed."""
+    return d["run"].str.extract(r"_random(\d+)")[0].astype(float).fillna(d["llm_seed"]).fillna(0).astype(int)
+
+
+def full_section(d: pd.DataFrame) -> list[str]:
+    """The full experiment: all 10 datasets, budgets 1-20, agents x3 LLM seeds, random search x5 seeds."""
+    d = d[d["tag"].isin([t for t, _ in FULL])].copy()
+    if d.empty:
+        return []
+    d["rep"] = _rep(d)
+    n_ds = d["dataset"].nunique()
+    lines = ["", f"## Tam deney: {n_ds} veri seti", "",
+             "Varsayılan ayarlar (önce varsayılan açık, gerekçe alanı, ipucu yok), qwen3:4b-instruct, sıcaklık 0.7. "
+             "Ajanlar 3 LLM seed'i, rastgele arama 5 seed. Bütçe 1'de geri bildirimli ajan = aynı prompt'la "
+             "zero-shot. Normalize skor: 1 = referansın en iyi varsayılan modeli. ± = seed'ler arası sapma "
+             "(önce her seed için setlerin ortalaması alınıyor).", "",
+             "| Bütçe | Yöntem | Val puanı | Test puanı | Val normalize | Test normalize | Test normalize medyan "
+             "| En iyiyi denedi | Doğru seçti | Koşu |", "|---|---|---|---|---|---|---|---|---|---|"]
+    for budget in sorted(d["budget"].unique()):
+        for tag, label in FULL:
+            x = d[(d["tag"] == tag) & (d["budget"] == budget)]
+            if x.empty:
+                continue
+            per_rep = x.groupby("rep")[["val_normalized", "test_normalized"]].mean()
+            sd = lambda c: f" ± {per_rep[c].std():.2f}" if len(per_rep) > 1 else ""
+            lines.append(f"| {budget} | {label} | {_fmt(x.val_points.mean())} | {_fmt(x.test_points.mean())} "
+                         f"| {_fmt(x.val_normalized.mean())}{sd('val_normalized')} "
+                         f"| {_fmt(x.test_normalized.mean())}{sd('test_normalized')} "
+                         f"| {_fmt(x.test_normalized.median())} | {x.tried_ref_best.mean():.0%} "
+                         f"| {x.chose_correct_model.mean():.0%} | {len(x)} |")
+    # paired feedback vs no feedback
+    for budget in (10, 20):
+        a = d[(d["tag"] == "full-agent") & (d["budget"] == budget)].set_index(["dataset", "llm_seed"])
+        b = d[(d["tag"] == "full-no-feedback") & (d["budget"] == budget)].set_index(["dataset", "llm_seed"])
+        common = a.index.intersection(b.index)
+        if len(common) == 0:
+            continue
+        parts = []
+        for split in ("val", "test"):
+            diff = a.loc[common, f"{split}_score"] - b.loc[common, f"{split}_score"]
+            parts.append(f"{split} {diff.mean():+.4f} (gb önde {(diff > 1e-9).sum()}, eşit {(diff.abs() <= 1e-9).sum()}, "
+                         f"gbsiz önde {(diff < -1e-9).sum()})")
+        lines += ["", f"Bütçe {budget}, eşli fark geri bildirimli − geri bildirimsiz ({len(common)} eşleşme, ham skor): "
+                  + "; ".join(parts) + "."]
+    # per dataset at the largest budget present for the agents
+    top = int(d[d["tag"] == "full-agent"]["budget"].max())
+    per = d[d["budget"] == top].pivot_table(index="dataset", columns="tag", values="test_normalized", aggfunc="mean")
+    cols = [(t, l) for t, l in FULL if t in per.columns]
+    lines += ["", f"Set bazında test normalize skoru, bütçe {top}:", "",
+              "| Set | " + " | ".join(l for _, l in cols) + " |", "|---" * (len(cols) + 1) + "|"]
+    for ds, row in per.iterrows():
+        lines.append(f"| {ds} | " + " | ".join(_fmt(row[t]) for t, _ in cols) + " |")
+    one = d[d["tag"] == "full-one-shot"].groupby("dataset")["chosen_model"].agg(lambda x: ", ".join(sorted(set(x))))
+    zero = d[(d["tag"] == "full-agent") & (d["budget"] == 1)].groupby("dataset")["chosen_model"].agg(
+        lambda x: ", ".join(sorted(set(x))))
+    lines += ["", "Zero-shot seçimleri, tek hak prompt'u: " + "; ".join(f"{k}: {v}" for k, v in one.items()) + ".",
+              "", "Zero-shot seçimleri, aynı prompt (bütçe 1): " + "; ".join(f"{k}: {v}" for k, v in zero.items()) + "."]
+    return lines + ["", FULL_READING]
+
+
+FULL_READING = """### Yorum
+
+(Deney bitince yazılacak.)
+"""
+
+
 FIGURES = [
     ("1_llm_size.png", "LLM boyutu: 0.5B ve 4B, her ayarda val/test puanı"),
     ("2_prompt_ablation.png", "qwen3:4b ayar ablasyonu"),
@@ -409,6 +480,7 @@ def main() -> None:
     lines += feedback_section(d_all)
     lines += hard_section(d_all)
     lines += small_section(d_all)
+    lines += full_section(d_all)
     lines += ["", "## Grafikler", "", "`python scripts/make_figures.py` ile yeniden üretilir.", ""]
     for f, cap in FIGURES:
         if (ROOT / "results" / "figures" / f).exists():
