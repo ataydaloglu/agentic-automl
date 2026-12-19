@@ -65,21 +65,6 @@ search space, and zero-shot vs.\ loop vs.\ random search.
 \end{itemize}
 
 %=====================================================================
-\section{Related Work}
-\textbf{AutoML.} Auto-WEKA \cite{thornton2013autoweka} and Auto-sklearn \cite{feurer2015autosklearn}
-frame model selection and tuning as one combined optimization problem. Random search is a strong and simple
-baseline for hyperparameter optimization \cite{bergstra2012random}; Optuna \cite{akiba2019optuna} is a common
-modern framework. Tree ensembles such as XGBoost \cite{chen2016xgboost} remain strong on tabular data
-\cite{grinsztajn2022tree}.
-
-\textbf{LLM agents for ML.} ReAct \cite{yao2023react} interleaves reasoning with actions; Toolformer
-\cite{schick2023toolformer} teaches models to call tools. AutoML-GPT \cite{zhang2023automlgpt} uses an LLM to
-plan AutoML pipelines, MLAgentBench \cite{huang2024mlagentbench} benchmarks agents on ML experimentation, and
-LLAMBO \cite{liu2024llambo} uses an LLM inside Bayesian optimization. CAAFE \cite{hollmann2023caafe} uses an
-LLM for feature engineering. Unlike these works, we use a 4B model on local hardware and isolate the value of
-the feedback loop with a no-feedback ablation.
-
-%=====================================================================
 \section{Methodology}
 \subsection{Task and data handling}
 Each dataset is split once into an 80\% training split and a 20\% held-out test split (stratified for
