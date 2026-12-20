@@ -309,7 +309,7 @@ def add_table(doc, ctx, body):
 def add_toc(doc) -> None:
     """A Word table-of-contents field (levels 1-2); Word fills it in (see export_pdf)."""
     h = doc.add_paragraph()
-    h.paragraph_format.page_break_before = True  # the contents get a page of their own
+    h.paragraph_format.space_before = Pt(18)
     r = h.add_run("Contents")
     r.bold = True
     r.font.size = Pt(14)
@@ -339,7 +339,9 @@ def export_pdf(docx_path: Path) -> Path | None:
     pdf = docx_path.with_suffix(".pdf")
     ps = (f"$w = New-Object -ComObject Word.Application; $w.Visible = $false; "
           f"$d = $w.Documents.Open('{docx_path}'); "
-          f"foreach ($t in $d.TablesOfContents) {{ $t.Update() }}; $d.Save(); "
+          f"foreach ($t in $d.TablesOfContents) {{ $t.Update(); $g = $t.Range; $g.Font.Size = 10; "
+          f"$g.ParagraphFormat.SpaceBefore = 0; $g.ParagraphFormat.SpaceAfter = 0; "
+          f"$g.ParagraphFormat.LineSpacingRule = 0 }}; $d.Save(); "
           f"$d.SaveAs([ref]'{pdf}', [ref]17); $d.Close([ref]0); $w.Quit()")
     r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True)
     if r.returncode != 0 or not pdf.exists():
