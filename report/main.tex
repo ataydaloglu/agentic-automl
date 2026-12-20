@@ -263,31 +263,33 @@ all runs. Code: \url{https://github.com/ataydaloglu/agentic-automl}.
 
 %=====================================================================
 \section{Experimental Setup}
-Table~\ref{tab:data} lists the ten OpenML datasets. The development experiments
+Table~\ref{tab:data} lists the ten datasets. All were downloaded from OpenML~\cite{vanschoren2013openml}
+by their dataset ID; most originate from the UCI Machine Learning Repository~\cite{dua2019uci}, and the
+original source of each is cited in the table. The development experiments
 (Sections~\ref{sec:size}--\ref{sec:zeroshot}) used four of them: Sonar, Phoneme, Concrete and Kin8nm. The full
 experiment (Section~\ref{sec:full}) uses all ten. Agents use 3 LLM sampling seeds and random search 5 search
 seeds, unless stated otherwise.
 
 \begin{table}[t]
-\caption{Datasets (OpenML). Rows after subsampling; best default model of the reference (validation).}
+\caption{Datasets (OpenML ID and original source). Rows after subsampling; best default model of the reference (validation).}
 \label{tab:data}
 \centering\footnotesize
-\begin{tabular}{lrrrl}
+\begin{tabular}{llrrrl}
 \toprule
-Dataset & ID & Rows & Feat. & Ref.\ best \\
+Dataset & Source & ID & Rows & Feat. & Ref.\ best \\
 \midrule
-\multicolumn{5}{l}{\emph{Classification (macro F1)}}\\
-Phoneme & 1489 & 5404 & 5 & extra trees \\
-Magic telescope & 1120 & 5000 & 10 & hist.\ GB \\
-Steel plates fault & 40982 & 1941 & 27 & XGBoost \\
-Sonar & 40 & 208 & 60 & extra trees \\
-Wall robot navigation & 1497 & 5456 & 24 & hist.\ GB \\
-\multicolumn{5}{l}{\emph{Regression ($R^2$)}}\\
-Airfoil self noise & 44957 & 1503 & 5 & extra trees \\
-Concrete strength & 44959 & 1030 & 8 & hist.\ GB \\
-California housing & 44977 & 2000 & 8 & hist.\ GB \\
-Yacht hydrodynamics & 42370 & 308 & 6 & XGBoost \\
-Kin8nm & 189 & 3000 & 8 & SVM \\
+\multicolumn{6}{l}{\emph{Classification (macro F1)}}\\
+Phoneme & \cite{alinat1993roars} & 1489 & 5404 & 5 & extra trees \\
+Magic telescope & \cite{bock2004magic} & 1120 & 5000 & 10 & hist.\ GB \\
+Steel plates fault & \cite{buscema2010metaclassifier} & 40982 & 1941 & 27 & XGBoost \\
+Sonar & \cite{gorman1988sonar} & 40 & 208 & 60 & extra trees \\
+Wall robot navigation & \cite{freire2009robot} & 1497 & 5456 & 24 & hist.\ GB \\
+\multicolumn{6}{l}{\emph{Regression ($R^2$)}}\\
+Airfoil self noise & \cite{brooks1989airfoil} & 44957 & 1503 & 5 & extra trees \\
+Concrete strength & \cite{yeh1998concrete} & 44959 & 1030 & 8 & hist.\ GB \\
+California housing & \cite{pace1997sparse} & 44977 & 2000 & 8 & hist.\ GB \\
+Yacht hydrodynamics & \cite{gerritsma1981yacht} & 42370 & 308 & 6 & XGBoost \\
+Kin8nm & \cite{rasmussen1996delve} & 189 & 3000 & 8 & SVM \\
 \bottomrule
 \end{tabular}
 \end{table}
