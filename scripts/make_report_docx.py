@@ -395,7 +395,10 @@ def build() -> Path:
         k = author.find(r"\IEEEauthorblock" + name)
         if k >= 0:
             arg, _ = group(author, k + len(r"\IEEEauthorblock" + name))
-            add_runs(p, runs(arg, ctx))
+            for i, line in enumerate(arg.split("\\\\")):  # \\ = line break
+                if i:
+                    p.add_run("\n")
+                add_runs(p, runs(line.strip(), ctx))
             p.add_run("\n")
 
     main = body[body.index(r"\maketitle") + len(r"\maketitle"):]
