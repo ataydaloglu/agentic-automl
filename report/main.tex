@@ -17,8 +17,8 @@
 
 \title{An LLM-Based Agent for Budget-Constrained\\AutoML on Tabular Data}
 
-\author{\IEEEauthorblockN{\TODO{author name}}
-\IEEEauthorblockA{\TODO{department, university}}}
+\author{\IEEEauthorblockN{Atay Daloğlu}
+\IEEEauthorblockA{DSAI582 2026 Fall Project}}
 
 \maketitle
 \tableofcontents
@@ -51,9 +51,10 @@ Automated machine learning (AutoML) searches over model families and hyperparame
 pipeline for a dataset with little human effort. Classic
 AutoML systems use random search, Bayesian optimization or meta-learning. Large
 language models offer a different search strategy: an LLM can propose configurations from its prior
-knowledge of machine learning, read the results, and react like a human practitioner. LLM agents that
-interleave reasoning and tool calls have been applied to machine
-learning tasks, usually with large hosted models.
+knowledge of machine learning, read the results, and react like a human practitioner. Language models can
+learn to call external tools such as calculators or search engines~\cite{schick2023toolformer}, and agents
+that interleave reasoning with actions and observations (ReAct~\cite{yao2023react}) solve tasks step by step
+from tool feedback. Such agents have been applied to machine learning tasks, usually with large hosted models.
 
 This project builds such an agent with a \emph{small model running locally} on a consumer GPU: given a
 tabular dataset and a budget of training runs, the agent chooses, trains and tunes models through tool calls
@@ -84,7 +85,9 @@ $k$-NN, RBF SVM, random forest, extra trees, histogram gradient boosting and XGB
 hyperparameters with a short list of allowed values; the library default is always in the list.
 
 \subsection{Agent loop and tools}
-At each step the LLM receives a system prompt and a user message with the task type and metric, a short
+The agent follows the ReAct pattern~\cite{yao2023react}: each turn it writes a short reason and one action (a
+tool call), and the tool's result is the observation for the next turn; unlike Toolformer~\cite{schick2023toolformer},
+the model is not trained to use the tools but is told about them in the prompt. At each step the LLM receives a system prompt and a user message with the task type and metric, a short
 data profile (rows, feature types, missing values, skew, maximum correlation with the target), the catalog,
 the results table so far (validation score and train--validation gap per run), the best run and the runs
 left. It must answer with exactly one tool call:
@@ -584,6 +587,9 @@ picking the best run, because tuning gains over defaults are small in this setti
 models, harder search spaces and a tuned reference, and memory of past datasets.
 
 %=====================================================================
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
 
 %=====================================================================
 \section*{Appendix: Full Conversation of the Worked Example}
