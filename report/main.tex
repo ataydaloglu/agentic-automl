@@ -554,12 +554,10 @@ python scripts\run_random_search.py --dataset sonar --budget 20
 python scripts\run_full.py --max-budget 10
 \end{lstlisting}
 Every run writes \texttt{results/runs/<run>/manifest.json} (LLM and settings, budget, prompt hash, loop rules,
-git commit and results) and adds one row to \texttt{results/experiments.csv}. The tables, figures and this
-report are regenerated with:
+git commit and results) and adds one row to \texttt{results/experiments.csv}. The tables and figures are regenerated with:
 \begin{lstlisting}
 python scripts\make_findings.py
 python scripts\make_figures.py
-python scripts\make_report_docx.py
 \end{lstlisting}
 
 \subsection{Demo and prediction}
