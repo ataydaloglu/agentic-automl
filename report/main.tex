@@ -294,6 +294,33 @@ Kin8nm & \cite{rasmussen1996delve} & 189 & 3000 & 8 & SVM \\
 \end{tabular}
 \end{table}
 
+\subsection{The datasets}
+The ten datasets are standard, small to medium benchmarks (208 to 5456 rows after subsampling, 5 to 60
+features). They were chosen to cover both task types equally, a range of sizes and dimensions, and different
+best models (Table~\ref{tab:data}), so that no single model family wins everywhere. All features are numeric
+and no dataset has missing values, so the work is model selection and tuning, not data cleaning.
+\begin{itemize}
+\item \textbf{Phoneme}: distinguish nasal from oral vowels in speech, from five acoustic features (2 classes).
+\item \textbf{Magic telescope}: separate gamma-ray signals from hadron background in simulated Cherenkov
+telescope images (2 classes).
+\item \textbf{Steel plates fault}: the type of surface defect of a steel plate from geometric and brightness
+measurements (7 classes).
+\item \textbf{Sonar}: whether sonar echoes come from a metal cylinder (mine) or a rock, from 60 frequency-band
+energies (2 classes; only 208 rows).
+\item \textbf{Wall robot navigation}: the movement of a wall-following robot (forward, slight or sharp turn)
+from 24 ultrasound sensor readings (4 classes).
+\item \textbf{Airfoil self noise}: the sound pressure level of airfoil blade sections in a wind tunnel, from
+frequency, angle, chord length, speed and boundary-layer thickness.
+\item \textbf{Concrete strength}: the compressive strength of concrete from its mixture (cement, water,
+additives, aggregates) and age.
+\item \textbf{California housing}: the median house value of a district from income, housing and location
+statistics of the 1990 census.
+\item \textbf{Yacht hydrodynamics}: the residuary resistance of a sailing yacht from hull shape coefficients and
+speed.
+\item \textbf{Kin8nm}: the distance of a simulated 8-joint robot arm's end point from a target, from the joint
+angles; strongly non-linear, which is why an RBF SVM is best here.
+\end{itemize}
+
 %=====================================================================
 \section{Results}
 
