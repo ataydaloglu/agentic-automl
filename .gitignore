@@ -7,6 +7,8 @@ data/raw/*
 data/processed/*
 data/uploads/*
 results/runs/*
+# the worked example of the report (Section 2.4) is kept
+!results/runs/20261219-212320_concrete_strength_seed0_qwen3-4b-instruct_llmseed0/
 results/cache/*
 results/figures/*
 !results/figures/*.png

@@ -1,0 +1,94 @@
+{
+  "dataset": "concrete_strength",
+  "seed": 0,
+  "budget": 10,
+  "llm": "qwen3:4b-instruct",
+  "overfit_hints": false,
+  "agent": {
+    "final": {
+      "run_id": 8,
+      "model": "hist_gradient_boosting",
+      "params": {
+        "learning_rate": 0.05,
+        "max_iter": 500,
+        "max_leaf_nodes": 63,
+        "l2_regularization": 1.0
+      },
+      "val_score": 0.9177515431219192,
+      "test": {
+        "r2": 0.945675379697861,
+        "rmse": 0.2250096807709387
+      },
+      "runs_used": 10
+    },
+    "finished_by": "agent",
+    "stop_reason": "agent_finished",
+    "steps": 11,
+    "llm_failures": 0,
+    "repeats": 0,
+    "tool_calls": {
+      "train_model": 10,
+      "finish": 1
+    },
+    "models_tried": [
+      "ridge",
+      "knn",
+      "random_forest",
+      "extra_trees",
+      "svm",
+      "hist_gradient_boosting",
+      "xgboost"
+    ],
+    "best_curve": [
+      0.5894194094586467,
+      0.6744691909401659,
+      0.898373527926623,
+      0.9035685067625352,
+      0.9035685067625352,
+      0.9105178939775653,
+      0.9105178939775653,
+      0.9177515431219192,
+      0.9177515431219192,
+      0.9177515431219192
+    ],
+    "seconds": 45.8
+  },
+  "score": {
+    "dataset": "concrete_strength",
+    "split": "val",
+    "metric": "r2",
+    "chosen_model": "hist_gradient_boosting",
+    "agent_score": 0.9177515431219192,
+    "best_model": "hist_gradient_boosting",
+    "best_score": 0.9105178939775653,
+    "worst_score": 0.5894194094586467,
+    "correct_models": [
+      "hist_gradient_boosting",
+      "xgboost"
+    ],
+    "correct_model": true,
+    "gap_to_best": 0.007233649144353871,
+    "normalized": 1.0225278208808477,
+    "tier": "beat_best",
+    "points": 1.0
+  },
+  "score_test": {
+    "dataset": "concrete_strength",
+    "split": "test",
+    "metric": "r2",
+    "chosen_model": "hist_gradient_boosting",
+    "agent_score": 0.945675379697861,
+    "best_model": "xgboost",
+    "best_score": 0.9363882541656494,
+    "worst_score": 0.6371483910782558,
+    "correct_models": [
+      "hist_gradient_boosting",
+      "xgboost"
+    ],
+    "correct_model": true,
+    "gap_to_best": 0.00928712553221156,
+    "normalized": 1.0310357231031724,
+    "tier": "beat_best",
+    "points": 1.0
+  }
+}

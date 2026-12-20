@@ -192,7 +192,11 @@ reference (XGBoost, 0.936). The reasons are not always consistent with the actio
 ``higher learning rate'' but lowers it from 0.1 to 0.05, and in turn 9 it calls XGBoost ``the best model'' although
 the best was histogram gradient boosting. The full conversation of this episode is in the Appendix.
 
-\textbf{Where the feedback changes the decision.} The episode shows the loop at work in three places.
+\textbf{Where the feedback changes the decision.} The episode is run
+\texttt{20261219-212320\_concrete\_strength\_seed0\_qwen3-4b-instruct\_llmseed0}; its files (the readable log
+\texttt{episode.md}, the full \texttt{conversation.md}, \texttt{steps.jsonl}, \texttt{manifest.json} and
+\texttt{summary.json}) are in \texttt{results/runs/} under that name, and the numbers below are the run numbers
+inside this episode. The episode shows the loop at work in three places.
 (1) In turn 8 the state note says ``Best: run 6 hist\_gradient\_boosting val 0.9105'', and the agent tunes exactly
 that model, citing ``its strong initial performance''. (2) After the tuned run reaches 0.9178, the next notes report
 it as the new best, and the two later tuning runs (0.906, 0.848) do not replace it. (3) In turn 11 the agent picks

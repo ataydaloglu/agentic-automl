@@ -1,0 +1,118 @@
+{
+  "manifest_version": 1,
+  "tag": "full-agent",
+  "valid": true,
+  "notes": "",
+  "backfilled": false,
+  "created_at": "2026-12-19T21:24:06",
+  "dataset": "concrete_strength",
+  "seed": 0,
+  "llm": {
+    "backend": "ollama",
+    "model": "qwen3:4b-instruct",
+    "temperature": 0.7,
+    "max_new_tokens": 1024,
+    "think": false,
+    "seed": 0,
+    "num_ctx": 8192
+  },
+  "budget": 10,
+  "system_prompt": {
+    "hash": "5979ca00ea",
+    "file": "results/prompts/5979ca00ea.txt"
+  },
+  "overfit_hints": false,
+  "results": {
+    "finished_by": "agent",
+    "stop_reason": "agent_finished",
+    "steps": 11,
+    "invalid_replies": 0,
+    "repeats": 0,
+    "seconds": 45.8,
+    "models_tried": [
+      "ridge",
+      "knn",
+      "random_forest",
+      "extra_trees",
+      "svm",
+      "hist_gradient_boosting",
+      "xgboost"
+    ],
+    "chosen_model": "hist_gradient_boosting",
+    "chosen_params": {
+      "learning_rate": 0.05,
+      "max_iter": 500,
+      "max_leaf_nodes": 63,
+      "l2_regularization": 1.0
+    },
+    "runs_used": 10,
+    "val_score": 0.9177515431219192,
+    "test_scores": {
+      "r2": 0.945675379697861,
+      "rmse": 0.2250096807709387
+    },
+    "val_scoring": {
+      "agent_score": 0.9177515431219192,
+      "best_model": "hist_gradient_boosting",
+      "best_score": 0.9105178939775653,
+      "correct_model": true,
+      "normalized": 1.0225278208808477,
+      "tier": "beat_best",
+      "points": 1.0
+    },
+    "test_scoring": {
+      "agent_score": 0.945675379697861,
+      "best_model": "xgboost",
+      "best_score": 0.9363882541656494,
+      "correct_model": true,
+      "normalized": 1.0310357231031724,
+      "tier": "beat_best",
+      "points": 1.0
+    }
+  },
+  "loop": {
+    "max_steps": null,
+    "max_consecutive_failures": 5,
+    "max_consecutive_repeats": 6,
+    "window": 0,
+    "repeat_temperature": 0.9,
+    "agent_tools": [
+      "train_model",
+      "finish"
+    ],
+    "defaults_first": true,
+    "overfit_hints": false,
+    "reason_field": true,
+    "gap_text": null,
+    "one_shot": false,
+    "feedback": true
+  },
+  "reason_field": true,
+  "search_space": "default",
+  "scoring": {
+    "val": {
+      "correct_model_tolerance": 0.005,
+      "top_score_tolerance": 0.01,
+      "close_normalized": 0.9,
+      "beat_best": 1.0,
+      "correct_and_top": 1.0,
+      "correct_but_lower": 0.75,
+      "wrong_but_close": 0.5,
+      "wrong_and_low_scale": 0.25
+    },
+    "test": {
+      "correct_model_tolerance": 0.005,
+      "top_score_tolerance": 0.01,
+      "close_normalized": 0.9,
+      "beat_best": 1.0,
+      "correct_and_top": 1.0,
+      "correct_but_lower": 0.75,
+      "wrong_but_close": 0.5,
+      "wrong_and_low_scale": 0.25
+    }
+  },
+  "git": {
+    "commit": "2532b65",
+    "dirty": true
+  }
+}
