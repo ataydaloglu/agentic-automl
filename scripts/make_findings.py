@@ -20,72 +20,72 @@ OUT = ROOT / "results" / "FINDINGS.md"
 
 # (setting label, 0.5B tag, qwen3 tag)
 SETTINGS = [
-    ("Temel (kural yok)", "0.5b-baseline", "qwen3-baseline"),
-    ("+ önce varsayılan", "0.5b-defaults-first", "qwen3-defaults-first"),
-    ("+ gerekçe + overfit ipucu", "0.5b-reason-hints", "qwen3-reason-hints"),
-    ("+ gerekçe, ipucu yok", "0.5b-no-hints", "qwen3-no-hints"),
+    ("Baseline (no rules)", "0.5b-baseline", "qwen3-baseline"),
+    ("+ defaults first", "0.5b-defaults-first", "qwen3-defaults-first"),
+    ("+ reason + overfit hints", "0.5b-reason-hints", "qwen3-reason-hints"),
+    ("+ reason, no hints", "0.5b-no-hints", "qwen3-no-hints"),
 ]
 
 LOOP_VALUE = [
-    ("Ajan, geri bildirimli (gerekçe + ipucu)", "qwen3-reason-hints"),
-    ("Ajan, geri bildirimli (ipucu yok)", "qwen3-no-hints"),
-    ("Ajan, geri bildirimsiz (skorları hiç görmüyor)", "qwen3-no-feedback"),
-    ("Rastgele arama (5 seed ortalaması)", "random-search"),
+    ("Agent, feedback (reason + hints)", "qwen3-reason-hints"),
+    ("Agent, feedback (no hints)", "qwen3-no-hints"),
+    ("Agent, no feedback (never sees scores)", "qwen3-no-feedback"),
+    ("Random search (mean of 5 seeds)", "random-search"),
 ]
 
-LOOP_READING = """### Yorum
+LOOP_READING = """### Reading
 
-- **Geri bildirimsiz ajan, geri bildirimli ajan kadar iyi çıktı.** Sebebi "önce varsayılan" kuralı: ajan ilk
-  7 denemede her modeli varsayılan ayarla deniyor ve referans zaten bu 7 varsayılan denemeden oluşuyor. Yani
-  geri bildirim olmasa da referansın en iyisi her zaman denenmiş oluyor ve sondaki "val'e göre en iyiyi seç"
-  adımı onu buluyor. Bu kurulumda ve bu 4 sette geri bildirimin katkısı ölçülemiyor.
-- **Rastgele arama daha kötü,** özellikle testte. Bazı seed'lerde iyi modeli hiç denemiyor (örneğin Kin8nm'de
-  SVM'i) ya da çok kötü ayarlarla deniyor.
-- **Bunun anlamı:** Şu anki puanlama ("referansın en iyisine ulaştı mı") önce-varsayılan kuralıyla kolayca
-  doyuyor. Geri bildirimin değerini ölçmek için daha zor bir hedef lazım. Seçenekler: daha küçük bütçe
-  (örneğin 5-8; o zaman 7 modelin hepsi denenemez), varsayılanların ötesine geçme miktarı (normalize skor),
-  ya da referansı varsayılanlar yerine ayarlanmış en iyi skorlarla kurmak.
+- **The no-feedback agent did as well as the feedback agent.** The reason is the defaults-first rule: in its
+  first 7 runs the agent tries every model with default settings, and the reference consists of exactly these 7
+  default runs. So even without feedback the reference best is always tried, and the final "pick the best by
+  val" step finds it. In this setup and on these 4 datasets the contribution of feedback cannot be measured.
+- **Random search is worse,** especially on test. With some seeds it never tries the good model (e.g. SVM on
+  Kin8nm) or tries it with very poor settings.
+- **What this means:** the current scoring ("did it reach the reference best?") saturates easily with the
+  defaults-first rule. Measuring the value of feedback needs a harder target. Options: a smaller budget (e.g.
+  5-8, so that not all 7 models can be tried), how far it gets beyond the defaults (normalized score), or a
+  reference built from tuned best scores instead of defaults.
 """
 
-BUDGET_READING = """### Yorum
+BUDGET_READING = """### Reading
 
-- **Düşük bütçede de geri bildirim belirgin bir fark yaratmadı.** İki ajan da bütçenin tamamını önce farklı
-  modelleri varsayılan ayarla denemeye harcıyor. Bütçe 5'te 5 farklı model deneyip ayar yapmaya hiç sıra
-  gelmiyor. Bütçe 8'de 7 modelin hepsini deneyip bir ayar daha yapabiliyorlar. Hangi modellerin deneneceğine
-  ise ikisi de veri özetine bakıp önceden karar veriyor, sonuçlar bu kararı değiştirmiyor.
-- **Bütçe 5'te ikisi de Kin8nm'de SVM'i hiç denemedi** ve düşük puan aldı (0.18). Geri bildirimli ajan test
-  normalize skorunda biraz önde (0.89'a 0.68). Ama bu 4 koşuluk, tek seed'li bir fark. Ana sebebi de Sonar'da
-  seçilen modelin farklı olması, Sonar'ın test seti ise çok gürültülü.
-- **Rastgele arama her bütçede iki ajandan da kötü.** Ajanın değeri şu an "hangi modelleri, hangi sırayla
-  deneyeceğini bilmesinden" geliyor, yani veri özetinden yaptığı ön seçimden. Sonuçlara bakarak karar
-  vermesinden değil.
-- **Geri bildirimin değerini ölçmek için** ajanın keşif ile ayar yapma arasında gerçekten seçim yapmak zorunda
-  kaldığı bir kurulum gerekiyor. Örneğin bütçe 10-12: 7 varsayılan denemeden sonra kalan haklarla ayar
-  yapılır, geri bildirim burada işe yarar. Ölçümü güvenilir yapmak için de daha çok seed ve 10 setin hepsi gerekiyor.
+- **At low budgets feedback made no clear difference either.** Both agents spend the whole budget on trying
+  different models with default settings first. At budget 5 they try 5 different models and never get to
+  tuning. At budget 8 they try all 7 models and tune once. Which models to try is decided up front by both,
+  from the data profile; the results do not change this decision.
+- **At budget 5 neither agent tried SVM on Kin8nm** and both scored low there (0.18). The feedback agent is
+  slightly ahead on test normalized score (0.89 vs 0.68), but this is a single-seed difference over 4 runs,
+  caused mainly by a different model chosen on Sonar, whose test split is very noisy.
+- **Random search is worse than both agents at every budget.** The agent's value currently comes from knowing
+  which models to try and in which order, i.e. from its up-front choice based on the data profile, not from
+  deciding based on the results.
+- **Measuring the value of feedback** needs a setup where the agent really has to choose between exploring and
+  tuning, e.g. budget 10-12: after the 7 default runs the remaining runs are used for tuning, where feedback
+  can help. A reliable measurement also needs more seeds and all 10 datasets.
 """
 
-READING = """## Yorum
+READING = """## Reading
 
-- **0.5B ajan olarak çalışmıyor.** 1-3 eğitimden sonra bozuk cevap üretiyor: araç çağrısı yerine
-  "(train_model, {})" ya da sonuç tablosunu geri yazmak gibi. Döngü bu yüzden duruyor ve hep ilk denediği
-  model olan ExtraTrees'te kalıyor. Bu yüzden ayarları değiştirmek 0.5B'de hiçbir şeyi değiştirmedi. Puanları
-  da şanstan geliyor, çünkü ExtraTrees bazı setlerde zaten en iyi model.
-- **qwen3:4b-instruct gerçekten ajan gibi davranıyor:** 16-20 eğitim yapıyor ve neredeyse hiç bozuk cevap vermiyor.
-- **En büyük etki "önce varsayılan" kuralının.** Bu kural olmadan modelleri kötü ayarlarla deneyip doğru modeli
-  eliyordu. Val puanı 0.47'den 1.0'a çıktı.
-- **Gerekçe ve overfit ipuçları** test puanını biraz artırdı (0.66'dan 0.80'e).
-- **İpuçlarını kaldırmak** testte neredeyse fark yaratmadı (0.78). Ama ajanın gerekçelerinde "sadeleştir"
-  oranı %88'den %30'a düştü.
-- **Kapasite eşiği:** Agentic döngünün işe yaraması için LLM'in belli bir kapasitenin üstünde olması gerekiyor.
-  0.5B bu eşiğin altında, 4B üstünde.
+- **The 0.5B model does not work as an agent.** After 1-3 trainings it produces broken replies instead of a tool
+  call, such as "(train_model, {})" or echoing the results table. The loop therefore stops and it stays on the
+  first model it tried, ExtraTrees. That is why changing the settings changed nothing for 0.5B. Its scores come
+  from luck, because ExtraTrees is already the best model on some datasets.
+- **qwen3:4b-instruct really behaves like an agent:** it performs 16-20 trainings with almost no broken replies.
+- **The largest effect comes from the defaults-first rule.** Without it the agent tried models with poor settings
+  and discarded the right model. Val points rose from 0.47 to 1.0.
+- **The reason field and overfit hints** raised test points a little (from 0.66 to 0.80).
+- **Removing the hints** made almost no difference on test (0.78), but the share of "simplify" in the agent's
+  reasons fell from 88% to 30%.
+- **Capacity threshold:** for the agentic loop to work, the LLM must be above a certain capacity. 0.5B is below
+  this threshold, 4B above it.
 
-## Uyarılar
+## Caveats
 
-- Her ayar tek seed (0) ve 4 veri setiyle ölçüldü: Sonar, Phoneme, Concrete, Kin8nm. Bütçe 20.
-  Farkların kesin olması için birkaç seed daha gerekir.
-- Sonar'ın test seti 42 satır, yani test puanı çok gürültülü.
-- Bütün puanlar bugünkü kurallarla hesaplandı: en iyiyi geçen sonuç 1.0 alıyor, diğerleri kademeli.
-- Geçersiz işaretli koşular (`valid = False`) tablolara alınmadı.
+- Each setting was measured with one seed (0) on 4 datasets: Sonar, Phoneme, Concrete, Kin8nm. Budget 20.
+  More seeds are needed for the differences to be conclusive.
+- Sonar's test split has 42 rows, so its test score is very noisy.
+- All points are computed with the current rules: a result that beats the best gets 1.0, others are tiered.
+- Runs marked invalid (`valid = False`) are left out of the tables.
 """
 
 
@@ -101,8 +101,8 @@ def _fmt(x: float) -> str:
     return "–" if pd.isna(x) else f"{x:.2f}"
 
 
-BUDGET_METHODS = [("Ajan, geri bildirimli", "qwen3-no-hints"), ("Ajan, geri bildirimsiz", "qwen3-no-feedback"),
-                  ("Rastgele arama (5 seed)", "random-search")]
+BUDGET_METHODS = [("Agent, feedback", "qwen3-no-hints"), ("Agent, no feedback", "qwen3-no-feedback"),
+                  ("Random search (5 seeds)", "random-search")]
 
 
 def budget_section(d: pd.DataFrame) -> list[str]:
@@ -113,12 +113,12 @@ def budget_section(d: pd.DataFrame) -> list[str]:
                                          vn=("val_normalized", "mean"), tn=("test_normalized", "mean"),
                                          models=("n_models_tried", "mean"), tried=("tried_ref_best", "mean"),
                                          chose=("chose_correct_model", "mean"), n=("run", "count"))
-    lines = ["", "## Bütçe × yöntem", "",
-             "qwen3:4b-instruct, 4 set. \"Model\" = denenen farklı model sayısı (7 üzerinden). \"En iyiyi denedi\" = "
-             "referansın en iyi modelini en az bir kez denediği koşuların oranı. \"Doğru seçti\" = seçtiği modelin "
-             "doğru model listesinde olduğu koşuların oranı.", "",
-             "| Bütçe | Yöntem | Val puanı | Test puanı | Val normalize | Test normalize | Model | En iyiyi denedi "
-             "| Doğru seçti | Koşu |", "|---|---|---|---|---|---|---|---|---|---|"]
+    lines = ["", "## Budget × method", "",
+             "qwen3:4b-instruct, 4 datasets. \"Models\" = number of different models tried (out of 7). \"Tried best\" = "
+             "share of runs that tried the reference's best model at least once. \"Chose correct\" = share of runs "
+             "whose chosen model is in the list of correct models.", "",
+             "| Budget | Method | Val points | Test points | Val normalized | Test normalized | Models | Tried best "
+             "| Chose correct | Runs |", "|---|---|---|---|---|---|---|---|---|---|"]
     for budget in sorted(d["budget"].unique()):
         for label, tag in BUDGET_METHODS:
             if (budget, tag) in g.index:
@@ -164,58 +164,58 @@ def feedback_section(d: pd.DataFrame) -> list[str]:
     p = p.dropna()
     diff = pd.DataFrame({k: p[(k, "fb")] - p[(k, "nofb")] for k in
                          ("val_score", "test_score", "val_normalized", "test_normalized")})
-    lines = ["", "## Bütçe 10: geri bildirim az da olsa fark ediyor mu?", "",
-             "qwen3:4b-instruct, bütçe 10, \"önce varsayılan\" açık, sıcaklık 0.7, 3 LLM seed'i (0, 1, 2); iki ajan da "
-             "aynı ayarlarla. Puan tavanı olmasın diye ham skorlar ve normalize skor kullanıldı. Fark = geri "
-             "bildirimli − geri bildirimsiz, aynı set ve aynı seed eşleştirildi.", "",
-             "| Set | Val (gb / gbsiz) | Test (gb / gbsiz) | Val farkı ort. ± sapma | Test farkı ort. ± sapma "
-             "| Eşleşme |", "|---|---|---|---|---|---|"]
+    lines = ["", "## Budget 10: does feedback make even a small difference?", "",
+             "qwen3:4b-instruct, budget 10, defaults-first on, temperature 0.7, 3 LLM seeds (0, 1, 2); both agents "
+             "with the same settings. Raw scores and the normalized score are used so that the points do not cap. "
+             "Difference = feedback − no feedback, paired by dataset and seed.", "",
+             "| Dataset | Val (fb / no fb) | Test (fb / no fb) | Val diff. mean ± sd | Test diff. mean ± sd "
+             "| Pairs |", "|---|---|---|---|---|---|"]
     for ds in sorted(p.index.get_level_values(0).unique()):
         q, f = p.loc[ds], diff.loc[ds]
         lines.append(f"| {ds} | {q[('val_score', 'fb')].mean():.4f} / {q[('val_score', 'nofb')].mean():.4f} "
                      f"| {q[('test_score', 'fb')].mean():.4f} / {q[('test_score', 'nofb')].mean():.4f} "
                      f"| {f['val_score'].mean():+.4f} ± {f['val_score'].std(ddof=0):.4f} "
                      f"| {f['test_score'].mean():+.4f} ± {f['test_score'].std(ddof=0):.4f} | {len(f)} |")
-    lines += ["", f"Tüm eşleşmeler ({len(diff)}): val normalize farkı {diff['val_normalized'].mean():+.3f} "
-              f"(gb önde: {(diff['val_score'] > 0).sum()}, eşit: {(diff['val_score'] == 0).sum()}, "
-              f"gbsiz önde: {(diff['val_score'] < 0).sum()}); test normalize farkı {diff['test_normalized'].mean():+.3f} "
-              f"(gb önde: {(diff['test_score'] > 0).sum()}, eşit: {(diff['test_score'] == 0).sum()}, "
-              f"gbsiz önde: {(diff['test_score'] < 0).sum()}).", "",
-              "7 varsayılan denemeden sonra kalan haklar:", "",
-              "| Yöntem | Ayar denemesi (koşu başına, 3 üzerinden) | En iyi val'i iyileştirdiği koşular |", "|---|---|---|"]
-    for m, label in (("fb", "Geri bildirimli"), ("nofb", "Geri bildirimsiz")):
+    lines += ["", f"All pairs ({len(diff)}): val normalized difference {diff['val_normalized'].mean():+.3f} "
+              f"(fb ahead: {(diff['val_score'] > 0).sum()}, tied: {(diff['val_score'] == 0).sum()}, "
+              f"no fb ahead: {(diff['val_score'] < 0).sum()}); test normalized difference {diff['test_normalized'].mean():+.3f} "
+              f"(fb ahead: {(diff['test_score'] > 0).sum()}, tied: {(diff['test_score'] == 0).sum()}, "
+              f"no fb ahead: {(diff['test_score'] < 0).sum()}).", "",
+              "The runs left after the 7 default runs:", "",
+              "| Method | Tuning runs (per run, out of 3) | Runs that improved the best val |", "|---|---|---|"]
+    for m, label in (("fb", "Feedback"), ("nofb", "No feedback")):
         x = d[d["method"] == m]
         lines.append(f"| {label} | {x['tune'].mean():.1f} | {int(x['improved'].sum())} / {len(x)} |")
     return lines + ["", FEEDBACK_READING]
 
 
-MAIN_CONCLUSIONS = """## Ana çıkarımlar
+MAIN_CONCLUSIONS = """## Main conclusions
 
-- **10 setlik tam deney (en güvenilir sonuç, aşağıda):** Ajan döngüsü bütçe 10'da 10 setin hepsinde referansın
-  en iyisine ulaşıyor ve rastgele aramayı açıkça geçiyor (test normalize 0.95–0.98'e 0.86). Bütçe 3–5'te ise ajan,
-  rastgele arama ve "tek hak" zero-shot (hep xgboost) birbirine yakın; 4 setteki büyük düşük bütçe farkı
-  genellenmedi. Geri bildirim yine fark yaratmadı; bütçe 20'de geri bildirimli ajan tekrara düşüp haklarını
-  kullanamadı.
+- **Full experiment on 10 datasets (the most reliable result, below):** at budget 10 the agent loop reaches the
+  reference best on all 10 datasets and clearly beats random search (test normalized 0.95–0.98 vs 0.86). At
+  budgets 3–5, however, the agent, random search and the "one run" zero-shot (always xgboost) are close; the
+  large low-budget gap seen on 4 datasets did not generalize. Feedback again made no difference; at budget 20
+  the feedback agent got stuck repeating and could not use all its runs.
 
-Aşağıdaki ilk maddeler 4 setlik geliştirme deneylerinden:
+The first points below come from the 4-dataset development experiments:
 
-- **Döngü özellikle düşük bütçede değerli.** 3 hakla ajan döngüsü testte rastgele aramayı açıkça geçiyor
-  (normalize 0.93'e 0.70). Zero-shot'ı da geçiyor: aynı prompt'la tek cevap 0.12, "tek hakkın var" prompt'uyla
-  0.66.
-- **Bütçe arttıkça yöntemler birbirine yaklaşıyor,** çünkü bu setlerde iyi bir sonuç bulmak kolaylaşıyor. Ama
-  rastgele arama 20 hakta bile kapanmayan bir farkla geride: test puanı ajan 0.78-0.80, rastgele 0.64 (normalize
-  0.88-0.96'ya 0.75).
-- **Doyan şey geri bildirim.** Bütçe 7 modelin varsayılanlarını denemeye yetince (8 ve üstü), sonuçları gören ve
-  görmeden plan yapan ajan aynı yere varıyor. Sebebi, varsayılanlardan sonra ayar yapmanın kazandırdığı payın en
-  fazla 0.014 olması (grafik 7).
-- **Model boyutu önemli:** 0.5B model ajan olarak çalışamıyor (1-3 eğitimden sonra bozuk cevaplar), 4B çalışıyor.
-- **"Önce varsayılan" kuralı en etkili tek ayar;** zor ortam pilotunda kural kapalıyken geri bildirim bunu telafi
-  edemedi.
+- **The loop is most valuable at low budgets.** With 3 runs the agent loop clearly beats random search on test
+  (normalized 0.93 vs 0.70). It also beats zero-shot: one answer with the same prompt scores 0.12, with the
+  "you have one run" prompt 0.66.
+- **As the budget grows the methods converge,** because finding a good result on these datasets becomes easy.
+  But random search stays behind by a gap that does not close even at 20 runs: test points agent 0.78-0.80,
+  random 0.64 (normalized 0.88-0.96 vs 0.75).
+- **What saturates is feedback.** Once the budget covers the defaults of all 7 models (8 and above), the agent
+  that sees the results and the agent that plans without seeing them end up in the same place, because tuning
+  beyond the defaults gains at most 0.014 (figure 7).
+- **Model size matters:** the 0.5B model cannot work as an agent (broken replies after 1-3 trainings), 4B can.
+- **The defaults-first rule is the most effective single setting;** in the hard-setting pilot, with the rule off,
+  feedback could not make up for it.
 """
 
 
-SMALL = [("small-agent", "Ajan (aynı prompt)"), ("one-shot", "Ajan, \"tek hakkın var\" prompt'u (adil zero-shot)"),
-         ("small-random", "Rastgele arama")]
+SMALL = [("small-agent", "Agent (same prompt)"), ("one-shot", "Agent, \"you have one run\" prompt (fair zero-shot)"),
+         ("small-random", "Random search")]
 
 
 def small_section(d: pd.DataFrame) -> list[str]:
@@ -227,13 +227,13 @@ def small_section(d: pd.DataFrame) -> list[str]:
                                          vn=("val_normalized", "mean"), tn=("test_normalized", "mean"),
                                          tried=("tried_ref_best", "mean"), chose=("chose_correct_model", "mean"),
                                          n=("run", "count"))
-    lines = ["", "## Zero-shot, ajan döngüsü ve rastgele arama (bütçe 1, 3, 5)", "",
-             "Aynı varsayılan system prompt. Bütçe 1 = zero-shot: ajan tek bir cevap veriyor (\"önce varsayılan\" "
-             "kuralı açık olduğundan bu fiilen bir model seçimi), o model eğitilip test ediliyor. Bütçe 3 ve 5 = "
-             "döngü: sonuçları görüp bir sonraki denemeyi seçiyor. Ajan: sıcaklık 0.7, 3 LLM seed'i; rastgele arama: "
-             "5 seed. 4 set.", "",
-             "| Bütçe | Yöntem | Val puanı | Test puanı | Val normalize | Test normalize | En iyi modeli denedi "
-             "| Doğru seçti | Koşu |", "|---|---|---|---|---|---|---|---|---|"]
+    lines = ["", "## Zero-shot, agent loop and random search (budgets 1, 3, 5)", "",
+             "The same default system prompt. Budget 1 = zero-shot: the agent gives a single answer (with the "
+             "defaults-first rule on, this is in effect a model choice), and that model is trained and tested. "
+             "Budgets 3 and 5 = the loop: it sees the results and chooses the next run. Agent: temperature 0.7, "
+             "3 LLM seeds; random search: 5 seeds. 4 datasets.", "",
+             "| Budget | Method | Val points | Test points | Val normalized | Test normalized | Tried best model "
+             "| Chose correct | Runs |", "|---|---|---|---|---|---|---|---|---|"]
     for budget in sorted(d["budget"].unique()):
         for tag, label in SMALL:
             if (budget, tag) in g.index:
@@ -243,38 +243,38 @@ def small_section(d: pd.DataFrame) -> list[str]:
                              f"| {r.tried:.0%} | {r.chose:.0%} | {int(r.n)} |")
     a = d[d["tag"] == "small-agent"]
     per = a.pivot_table(index="dataset", columns="budget", values="test_normalized", aggfunc="mean")
-    lines += ["", "Ajanın test normalize skoru, set bazında:", "",
-              "| Set | " + " | ".join(f"Bütçe {b}" for b in per.columns) + " |", "|---" * (len(per.columns) + 1) + "|"]
+    lines += ["", "The agent's test normalized score per dataset:", "",
+              "| Dataset | " + " | ".join(f"Budget {b}" for b in per.columns) + " |", "|---" * (len(per.columns) + 1) + "|"]
     for ds, row in per.iterrows():
         lines.append(f"| {ds} | " + " | ".join(_fmt(v) for v in row) + " |")
     first = a[a["budget"] == 1].groupby("dataset")["chosen_model"].agg(lambda x: ", ".join(sorted(set(x))))
-    lines += ["", "Zero-shot cevapları (bütçe 1'de seçilen model): "
+    lines += ["", "Zero-shot answers (model chosen at budget 1): "
               + "; ".join(f"{ds}: {m}" for ds, m in first.items()) + "."]
     return lines + ["", SMALL_READING]
 
 
-SMALL_READING = """### Yorum
+SMALL_READING = """### Reading
 
-- **Aynı prompt ile zero-shot çok kötü (test normalize 0.12).** Ajan tek cevabında her zaman en basit modeli seçti
-  (regresyonda ridge, sınıflandırmada logistic_regression); 12 koşunun hepsinde aynı. Bunun sebebi prompt:
-  "önce birkaç farklı model dene" diyor, ajan ilk adımı bir başlangıç noktası olarak görüyor, "en iyi tahmin"
-  olarak değil. Yani bu, aynı prompt altında döngüsüz kullanımın sonucu; "tek hakkın var, en iyi modeli seç"
-  diye ayrı bir prompt verilse zero-shot daha iyi çıkabilir.
-- **Adil zero-shot ("tek hakkın var, en iyi modeli seç" diyen ayrı prompt, `--one-shot`):** ajan 12 koşunun hepsinde
-  xgboost seçti. Test normalize 0.66 (val 0.87): aynı prompt'lu zero-shot'tan (0.12) ve tek hakla rastgele
-  aramadan (0.53) çok iyi, ama 3 haklı döngünün (0.93) gerisinde. xgboost "genelde en iyi" bir tahmin;
-  Kin8nm'de (SVM en iyisi) ve Sonar'da tutmuyor. Döngü, bu genel tahmini veriye göre düzeltiyor.
-- **Döngü 3 hakla bile büyük fark yaratıyor:** test normalize 0.12 → 0.93. Sonuçları görüp daha güçlü
-  modellere geçiyor (xgboost, random_forest, extra_trees).
-- **Ajan döngüsü rastgele aramadan testte belirgin şekilde iyi** (bütçe 3 ve 5'te 0.89-0.93'e karşı 0.70).
-  Bütçe 1'de rastgele arama ajandan iyi, çünkü ajan hep en zayıf modeli seçiyor.
-- **Bütçe 3 ile 5 arasındaki test puanı farkı** (0.80 → 0.60) çoğunlukla Sonar'ın küçük test setinden; normalize
-  skorlar (0.93 ve 0.89) birbirine yakın. Kin8nm'de iki bütçede de en iyi model (SVM) denenmedi.
+- **Zero-shot with the same prompt is very poor (test normalized 0.12).** In its single answer the agent always
+  chose the simplest model (ridge for regression, logistic_regression for classification), in all 12 runs. The
+  reason is the prompt: it says "first try several different models", so the agent treats the first step as a
+  starting point, not as its best guess. This is the result of using the same prompt without the loop; a
+  separate "you have one run, choose the best model" prompt can do better.
+- **Fair zero-shot (a separate prompt saying "you have one run, choose the best model", `--one-shot`):** the
+  agent chose xgboost in all 12 runs. Test normalized 0.66 (val 0.87): much better than zero-shot with the same
+  prompt (0.12) and random search with one run (0.53), but behind the 3-run loop (0.93). xgboost is a "usually
+  the best" guess; it fails on Kin8nm (SVM is best) and Sonar. The loop corrects this general guess for the data.
+- **The loop makes a large difference even with 3 runs:** test normalized 0.12 → 0.93. It sees the results and
+  moves on to stronger models (xgboost, random_forest, extra_trees).
+- **The agent loop is clearly better than random search on test** (0.89-0.93 vs 0.70 at budgets 3 and 5). At
+  budget 1 random search beats the agent, because the agent always picks the weakest model.
+- **The drop in test points from budget 3 to 5** (0.80 → 0.60) comes mostly from Sonar's small test split; the
+  normalized scores (0.93 and 0.89) are close. On Kin8nm the best model (SVM) was not tried at either budget.
 """
 
 
-HARD = [("hard-feedback", "Ajan, geri bildirimli"), ("hard-no-feedback", "Ajan, geri bildirimsiz"),
-        ("hard-random", "Rastgele arama")]
+HARD = [("hard-feedback", "Agent, feedback"), ("hard-no-feedback", "Agent, no feedback"),
+        ("hard-random", "Random search")]
 
 
 def _mean_try(run: str) -> float:
@@ -290,11 +290,11 @@ def hard_section(d: pd.DataFrame) -> list[str]:
     if d.empty:
         return []
     d["mean_try"] = d["run"].map(_mean_try)
-    lines = ["", "## Zor ortam pilotu: geniş ayar aralığı, \"önce varsayılan\" kapalı", "",
-             "qwen3:4b-instruct, bütçe 10, ayar seçeneklerine uç/kötü değerler eklendi (`--search-space wide`), "
-             "ajan ilk denemeden itibaren ayarları kendi seçiyor. Ajanlar: sıcaklık 0.7, 2 LLM seed'i; rastgele "
-             "arama: aynı geniş katalog, 5 seed. Ham skorlar (tavansız).", "",
-             "| Set | Yöntem | Val | Test | Ortalama deneme val'i | Denenen model | Koşu |", "|---|---|---|---|---|---|---|"]
+    lines = ["", "## Hard-setting pilot: wide parameter ranges, defaults-first off", "",
+             "qwen3:4b-instruct, budget 10, extreme/poor values added to the parameter choices (`--search-space wide`), "
+             "the agent chooses the settings itself from the first run on. Agents: temperature 0.7, 2 LLM seeds; "
+             "random search: the same wide catalog, 5 seeds. Raw scores (uncapped).", "",
+             "| Dataset | Method | Val | Test | Mean val per run | Models tried | Runs |", "|---|---|---|---|---|---|---|"]
     g = d.groupby(["dataset", "tag"]).agg(val=("val_score", "mean"), test=("test_score", "mean"),
                                           tr=("mean_try", "mean"), m=("n_models_tried", "mean"), n=("run", "count"))
     for ds in sorted(d["dataset"].unique()):
@@ -308,57 +308,59 @@ def hard_section(d: pd.DataFrame) -> list[str]:
     if len(p):
         diff = pd.DataFrame({k: p[(k, "hard-feedback")] - p[(k, "hard-no-feedback")]
                              for k in ("val_score", "test_score", "val_normalized", "test_normalized", "mean_try")})
-        lines += ["", f"Eşli fark, geri bildirimli − geri bildirimsiz ({len(diff)} eşleşme): "
-                  f"val {diff['val_score'].mean():+.4f} (gb önde {(diff['val_score'] > 0).sum()}, "
-                  f"eşit {(diff['val_score'] == 0).sum()}, gbsiz önde {(diff['val_score'] < 0).sum()}); "
-                  f"test {diff['test_score'].mean():+.4f} (gb önde {(diff['test_score'] > 0).sum()}, "
-                  f"eşit {(diff['test_score'] == 0).sum()}, gbsiz önde {(diff['test_score'] < 0).sum()}); "
-                  f"ortalama deneme val'i {diff['mean_try'].mean():+.4f}."]
+        lines += ["", f"Paired difference, feedback − no feedback ({len(diff)} pairs): "
+                  f"val {diff['val_score'].mean():+.4f} (fb ahead {(diff['val_score'] > 0).sum()}, "
+                  f"tied {(diff['val_score'] == 0).sum()}, no fb ahead {(diff['val_score'] < 0).sum()}); "
+                  f"test {diff['test_score'].mean():+.4f} (fb ahead {(diff['test_score'] > 0).sum()}, "
+                  f"tied {(diff['test_score'] == 0).sum()}, no fb ahead {(diff['test_score'] < 0).sum()}); "
+                  f"mean val per run {diff['mean_try'].mean():+.4f}."]
     gm = d.groupby("tag")[["val_normalized", "test_normalized"]].mean()
-    lines += ["", "Normalize skor ortalaması (1 = referansın en iyi varsayılanı): "
+    lines += ["", "Mean normalized score (1 = the reference's best default): "
               + "; ".join(f"{label} val {gm.loc[t, 'val_normalized']:.3f} / test {gm.loc[t, 'test_normalized']:.3f}"
                           for t, label in HARD if t in gm.index) + "."]
     return lines + ["", HARD_READING]
 
 
-HARD_READING = """### Yorum
+HARD_READING = """### Reading
 
-- **Zor ortamda da geri bildirim üstünlük sağlamadı.** 8 eşleşmenin 4'ünde geri bildirimli, 4'ünde geri bildirimsiz
-  ajan val'de önde; ortalama fark sıfıra yakın (val −0.004, test −0.002).
-- **Geri bildirimli ajanın tek tek seçimleri biraz daha iyi** (denemelerin ortalama val'i +0.028), yani sonuçlara
-  bakıp kötü ayarlardan uzaklaşıyor. Ama en iyi sonuç, ki seçilen bu, ikisinde de aynı düzeyde kalıyor.
-- **Geri bildirim yanlış ders de çıkarttırabiliyor.** Kin8nm'de geri bildirimli ajan SVM'i kötü bir ayarla
-  (gamma 0.001) denedi, 0.43 aldı ve SVM'e bir daha dönmedi. Oysa SVM varsayılan ayarla 0.845 veriyor ve en iyi
-  model. Her iki ajan da 0.70'te kaldı. Tek bir kötü denemeyi "bu model kötü" diye okuyor.
-- **Geri bildirimli ajan bazen tekrara düşüyor:** 8 koşunun 4'ünde aynı ayarları tekrar istedi ve 1-2 hakkı
-  boşa gitti (stuck_repeating / max_steps). Geri bildirimsiz ajan her zaman 10 hakkın hepsini kullandı.
-- **"Önce varsayılan" kuralı geri bildirimden daha değerli.** Kural açıkken iki ajan da referansa ulaşıyordu
-  (normalize ≈ 1.0); kural kapalı ve geniş aralıkta ikisi de 0.88-0.92'de kaldı. Rastgele arama val'de geri
-  bildirimli ajanla aynı (0.884), testte geride (0.709).
-- **Sonuç:** 4B model sonuçları okuyor ve tepki veriyor, ama bu tepkiler en iyi sonucu iyileştirmiyor. Bu
-  modelin değeri, sonuçlardan öğrenmesinden çok, iyi başlangıç ayarlarını ve hangi modelleri deneyeceğini
-  bilmesinden geliyor. Pilot küçük (4 set, 2 seed); uzun çalıştırma bu sonucu daha sağlam hale getirir.
+- **Feedback gave no advantage in the hard setting either.** In 4 of 8 pairs the feedback agent and in 4 the
+  no-feedback agent is ahead on val; the mean difference is close to zero (val −0.004, test −0.002).
+- **The feedback agent's individual choices are a little better** (mean val per run +0.028), so it does read the
+  results and move away from poor settings. But the best result, which is what gets chosen, stays at the same
+  level for both.
+- **Feedback can also teach the wrong lesson.** On Kin8nm the feedback agent tried SVM with a poor setting
+  (gamma 0.001), got 0.43 and never returned to SVM, although SVM with default settings scores 0.845 and is the
+  best model. Both agents stayed at 0.70. It reads a single bad run as "this model is bad".
+- **The feedback agent sometimes gets stuck repeating:** in 4 of 8 runs it asked for the same settings again and
+  1-2 runs were lost (stuck_repeating / max_steps). The no-feedback agent always used all 10 runs.
+- **The defaults-first rule is worth more than feedback.** With the rule on, both agents reached the reference
+  (normalized ≈ 1.0); with the rule off and wide ranges both stayed at 0.88-0.92. Random search matches the
+  feedback agent on val (0.884) and is behind on test (0.709).
+- **Conclusion:** the 4B model reads the results and reacts, but these reactions do not improve the best result.
+  Its value comes less from learning from results than from knowing good starting settings and which models to
+  try. The pilot is small (4 datasets, 2 seeds); a longer run would make this result more solid.
 """
 
 
-FEEDBACK_READING = """### Yorum
+FEEDBACK_READING = """### Reading
 
-- **Geri bildirimin ölçülebilir bir etkisi yok.** 12 eşleşmenin 4'ünde geri bildirimli ajan, 5'inde
-  geri bildirimsiz ajan önde, 3'ü eşit. Farklar küçük ve yönleri setten sete değişiyor.
-- **Sette görülen tek kayda değer fark Sonar'da** (val +0.014 geri bildirimli lehine, test −0.048 aleyhine).
-  Sonar'ın test seti 42 satır, tek bir örnek ~0.024 ediyor. Bu fark gürültü düzeyinde.
-- **İki ajan da 7 varsayılandan sonra kalan 3 hakkı ayara harcadı** ve ikisi de 12 koşunun 6'sında en iyi
-  val'i iyileştirdi. Geri bildirimsiz ajanın da iyileştirebilmesinin sebebi, sondaki "val'e göre en iyiyi
-  seç" adımı: kör de ayar yapsa, iyi olan otomatik seçiliyor.
-- **Seed'ler arasında sapma çok küçük** (sıcaklık 0.7'de bile koşular neredeyse aynı). Bu yüzden ortalama ±
-  sapma, gürültüden çok modelin kararlılığını gösteriyor; daha çok seed büyük ihtimalle sonucu değiştirmez.
-- **Sonuç:** Bu kurulumda (qwen3:4b, bu katalog, bu 4 set) sonuçları görmek ajanın kararlarını anlamlı şekilde
-  iyileştirmiyor. Ajanın değeri, veri özetine bakarak hangi modelleri deneyeceğini bilmesinden geliyor.
+- **Feedback has no measurable effect.** In 4 of 12 pairs the feedback agent is ahead, in 5 the no-feedback
+  agent, and 3 are tied. The differences are small and their direction changes from dataset to dataset.
+- **The only notable difference is on Sonar** (val +0.014 in favour of feedback, test −0.048 against it).
+  Sonar's test split has 42 rows, so a single sample is worth ~0.024. This difference is at the noise level.
+- **Both agents spent the 3 runs left after the 7 defaults on tuning,** and both improved the best val in 6 of
+  12 runs. The no-feedback agent can improve too because of the final "pick the best by val" step: even blind
+  tuning works when the good result is picked automatically.
+- **The spread across seeds is very small** (runs are nearly identical even at temperature 0.7). So mean ± sd
+  shows the model's stability more than noise; more seeds would very likely not change the result.
+- **Conclusion:** in this setup (qwen3:4b, this catalog, these 4 datasets) seeing the results does not improve
+  the agent's decisions in a meaningful way. The agent's value comes from knowing which models to try from the
+  data profile.
 """
 
 
-FULL = [("full-one-shot", "Ajan, tek hak prompt'u (zero-shot)"), ("full-agent", "Ajan, geri bildirimli"),
-        ("full-no-feedback", "Ajan, geri bildirimsiz"), ("full-random", "Rastgele arama")]
+FULL = [("full-one-shot", "Agent, one-run prompt (zero-shot)"), ("full-agent", "Agent, feedback"),
+        ("full-no-feedback", "Agent, no feedback"), ("full-random", "Random search")]
 
 
 def _rep(d: pd.DataFrame) -> pd.Series:
@@ -373,13 +375,13 @@ def full_section(d: pd.DataFrame) -> list[str]:
         return []
     d["rep"] = _rep(d)
     n_ds = d["dataset"].nunique()
-    lines = ["", f"## Tam deney: {n_ds} veri seti", "",
-             "Varsayılan ayarlar (önce varsayılan açık, gerekçe alanı, ipucu yok), qwen3:4b-instruct, sıcaklık 0.7. "
-             "Ajanlar 3 LLM seed'i, rastgele arama 5 seed. Bütçe 1'de geri bildirimli ajan = aynı prompt'la "
-             "zero-shot. Normalize skor: 1 = referansın en iyi varsayılan modeli. ± = seed'ler arası sapma "
-             "(önce her seed için setlerin ortalaması alınıyor).", "",
-             "| Bütçe | Yöntem | Val puanı | Test puanı | Val normalize | Test normalize | Test normalize medyan "
-             "| En iyiyi denedi | Doğru seçti | Koşu |", "|---|---|---|---|---|---|---|---|---|---|"]
+    lines = ["", f"## Full experiment: {n_ds} datasets", "",
+             "Default settings (defaults-first on, reason field, no hints), qwen3:4b-instruct, temperature 0.7. "
+             "Agents 3 LLM seeds, random search 5 seeds. At budget 1 the feedback agent = zero-shot with the same "
+             "prompt. Normalized score: 1 = the reference's best default model. ± = standard deviation across seeds "
+             "(the datasets are averaged per seed first).", "",
+             "| Budget | Method | Val points | Test points | Val normalized | Test normalized | Test normalized median "
+             "| Tried best | Chose correct | Runs |", "|---|---|---|---|---|---|---|---|---|---|"]
     for budget in sorted(d["budget"].unique()):
         for tag, label in FULL:
             x = d[(d["tag"] == tag) & (d["budget"] == budget)]
@@ -402,64 +404,67 @@ def full_section(d: pd.DataFrame) -> list[str]:
         parts = []
         for split in ("val", "test"):
             diff = a.loc[common, f"{split}_score"] - b.loc[common, f"{split}_score"]
-            parts.append(f"{split} {diff.mean():+.4f} (gb önde {(diff > 1e-9).sum()}, eşit {(diff.abs() <= 1e-9).sum()}, "
-                         f"gbsiz önde {(diff < -1e-9).sum()})")
-        lines += ["", f"Bütçe {budget}, eşli fark geri bildirimli − geri bildirimsiz ({len(common)} eşleşme, ham skor): "
+            parts.append(f"{split} {diff.mean():+.4f} (fb ahead {(diff > 1e-9).sum()}, tied {(diff.abs() <= 1e-9).sum()}, "
+                         f"no fb ahead {(diff < -1e-9).sum()})")
+        lines += ["", f"Budget {budget}, paired difference feedback − no feedback ({len(common)} pairs, raw scores): "
                   + "; ".join(parts) + "."]
     # per dataset at the largest budget present for the agents
     top = int(d[d["tag"] == "full-agent"]["budget"].max())
     per = d[d["budget"] == top].pivot_table(index="dataset", columns="tag", values="test_normalized", aggfunc="mean")
     cols = [(t, l) for t, l in FULL if t in per.columns]
-    lines += ["", f"Set bazında test normalize skoru, bütçe {top}:", "",
-              "| Set | " + " | ".join(l for _, l in cols) + " |", "|---" * (len(cols) + 1) + "|"]
+    lines += ["", f"Test normalized score per dataset, budget {top}:", "",
+              "| Dataset | " + " | ".join(l for _, l in cols) + " |", "|---" * (len(cols) + 1) + "|"]
     for ds, row in per.iterrows():
         lines.append(f"| {ds} | " + " | ".join(_fmt(row[t]) for t, _ in cols) + " |")
     one = d[d["tag"] == "full-one-shot"].groupby("dataset")["chosen_model"].agg(lambda x: ", ".join(sorted(set(x))))
     zero = d[(d["tag"] == "full-agent") & (d["budget"] == 1)].groupby("dataset")["chosen_model"].agg(
         lambda x: ", ".join(sorted(set(x))))
-    lines += ["", "Zero-shot seçimleri, tek hak prompt'u: " + "; ".join(f"{k}: {v}" for k, v in one.items()) + ".",
-              "", "Zero-shot seçimleri, aynı prompt (bütçe 1): " + "; ".join(f"{k}: {v}" for k, v in zero.items()) + "."]
+    lines += ["", "Zero-shot choices, one-run prompt: " + "; ".join(f"{k}: {v}" for k, v in one.items()) + ".",
+              "", "Zero-shot choices, same prompt (budget 1): " + "; ".join(f"{k}: {v}" for k, v in zero.items()) + "."]
     return lines + ["", FULL_READING]
 
 
-FULL_READING = """### Yorum
+FULL_READING = """### Reading
 
-- **10 sette düşük bütçe tablosu 4 setteki kadar net değil.** Bütçe 3 ve 5'te ajan döngüsü ile rastgele arama
-  val'de neredeyse aynı (normalize 0.91–0.95'e 0.93–0.94). Set bazında bütçe 3'te ajan 4 sette, rastgele arama 6
-  sette önde. Testteki fark (0.94'e 0.86) büyük ölçüde Sonar'dan geliyor. Sonar'ın test seti 42 satır, rastgele
-  arama orada çok düşük alıyor. Sonar hariç bütçe 3'te ajan 0.938, rastgele arama 0.935.
-- **Tek hak prompt'u güçlü bir başlangıç.** Ajan tek cevapta 10 setin hepsinde xgboost seçiyor: val 0.94, test
-  0.85 (Sonar hariç 0.95). Bu setlerde xgboost varsayılanı çoğu zaman en iyiye çok yakın. Aynı prompt'la tek cevap
-  ise yine çok kötü (0.05), çünkü ajan ilk adımda hep en basit modeli seçiyor.
-- **Ajanın net üstünlüğü bütçe 10'da görülüyor.** 7 modelin hepsini varsayılanla denediği için 30 koşunun hepsinde
-  referansın en iyi modelini buluyor ve doğru model seçiyor. Rastgele arama bunu koşuların %80'inde deniyor, %70'inde
-  doğru seçiyor. Val normalize 1.02'ye 0.96, test 0.95–0.98'e 0.86. En büyük fark Kin8nm'de (SVM; ajan 1.00,
-  rastgele arama 0.66).
-- **Bütçe 20'de rastgele arama yaklaşıyor** (val 1.00, test 0.90; Sonar hariç 0.99). Ajanlar 1.02 / 0.96–1.01.
-- **Geri bildirim yine fark yaratmadı.** Bütçe 10'da 30 eşleşmenin 18'i eşit, 6'şar galibiyet. Bütçe 20'de geri
-  bildirimsiz ajan biraz önde: val'de 15'e 6, test normalize 1.01'e 0.96. Bunun sebebi de bir davranış sorunu:
-  geri bildirimli ajan bütçe 20'de 30 koşunun 22'sinde aynı ayarları tekrar tekrar istedi ve döngü durduruldu
-  (stuck_repeating). Ortalama 20 haktan sadece 14.7'sini kullandı. Geri bildirimsiz ajan her zaman 20 hakkı da
-  kullandı.
-- **Sonuç:** 10 sette ajan döngüsünün değeri "7 modeli sistemli deneyip en iyisini kesin bulmak". Bütçe bunu
-  karşılayınca (8–10) hem rastgele aramadan hem tek cevaptan güvenilir şekilde daha iyi. Çok düşük bütçede
-  (3–5) güçlü bir varsayılan tahmin (xgboost) ve rastgele arama ajana yakın. 4 setteki "3 hakta bile büyük fark"
-  sonucu 10 sete genellenmedi.
+- **On 10 datasets the low-budget picture is less clear than on 4.** At budgets 3 and 5 the agent loop and
+  random search are almost equal on val (normalized 0.91–0.95 vs 0.93–0.94). Per dataset at budget 3 the agent
+  is ahead on 4 datasets and random search on 6. The test gap (0.94 vs 0.86) comes largely from Sonar, whose
+  test split has 42 rows and where random search scores very low. Without Sonar, at budget 3 the agent scores
+  0.938 and random search 0.935.
+- **The one-run prompt is a strong start.** In a single answer the agent picks xgboost on all 10 datasets: val
+  0.94, test 0.85 (0.95 without Sonar). On these datasets the xgboost default is usually very close to the best.
+  A single answer with the same prompt is again very poor (0.05), because the agent always picks the simplest
+  model as its first step.
+- **The agent's clear advantage shows at budget 10.** Because it tries all 7 models with defaults, in all 30 runs
+  it finds the reference's best model and chooses a correct model. Random search tries it in 80% of the runs and
+  chooses correctly in 70%. Val normalized 1.02 vs 0.96, test 0.95–0.98 vs 0.86. The largest gap is on Kin8nm
+  (SVM; agent 1.00, random search 0.66).
+- **At budget 20 random search catches up** (val 1.00, test 0.90; 0.99 without Sonar). The agents score
+  1.02 / 0.96–1.01.
+- **Feedback again made no difference.** At budget 10, 18 of 30 pairs are tied with 6 wins each. At budget 20 the
+  no-feedback agent is slightly ahead: 15 vs 6 on val, test normalized 1.01 vs 0.96. The reason is a behaviour
+  problem: at budget 20 the feedback agent asked for the same settings over and over in 22 of 30 runs and the
+  loop was stopped (stuck_repeating). On average it used only 14.7 of its 20 runs. The no-feedback agent always
+  used all 20.
+- **Conclusion:** on 10 datasets the value of the agent loop is "trying the 7 models systematically and reliably
+  finding the best". Once the budget allows this (8–10), it is reliably better than both random search and a
+  single answer. At very low budgets (3–5) a strong default guess (xgboost) and random search come close to the
+  agent. The 4-dataset result "a large gap even with 3 runs" did not generalize to 10 datasets.
 """
 
 
 FIGURES = [
-    ("1_llm_size.png", "LLM boyutu: 0.5B ve 4B, her ayarda val/test puanı"),
-    ("2_prompt_ablation.png", "qwen3:4b ayar ablasyonu"),
-    ("3_budget_method.png", "Bütçe × yöntem (normalize skor)"),
-    ("4_budget10_paired_diff.png", "Bütçe 10: geri bildirimli − geri bildirimsiz, set bazında eşli fark"),
-    ("5_best_score_curve.png", "Her denemeden sonra o ana kadarki en iyi val skoru (bütçe 20)"),
-    ("6_behaviour.png", "Davranış: eğitim sayısı ve bozuk cevaplar"),
-    ("7_tuning_gain.png", "Bütçe 10: varsayılanlardan sonraki ayar denemelerinin kazancı"),
-    ("9_zero_shot_loop.png", "Zero-shot (bütçe 1), ajan döngüsü (3, 5) ve rastgele arama"),
-    ("8_hard_setting.png", "Zor ortam pilotu: geniş ayar aralığı, önce-varsayılan kapalı, bütçe 10"),
-    ("10_full_budget.png", "Tam deney, 10 set: bütçeye göre zero-shot, ajan döngüsü ve rastgele arama"),
-    ("11_full_datasets_b10.png", "Tam deney, bütçe 10: set bazında test normalize skoru"),
+    ("1_llm_size.png", "LLM size: 0.5B and 4B, val/test points per setting"),
+    ("2_prompt_ablation.png", "qwen3:4b settings ablation"),
+    ("3_budget_method.png", "Budget × method (normalized score)"),
+    ("4_budget10_paired_diff.png", "Budget 10: feedback − no feedback, paired difference per dataset"),
+    ("5_best_score_curve.png", "Best val score so far after each run (budget 20)"),
+    ("6_behaviour.png", "Behaviour: number of trainings and broken replies"),
+    ("7_tuning_gain.png", "Budget 10: gain of the tuning runs after the defaults"),
+    ("9_zero_shot_loop.png", "Zero-shot (budget 1), agent loop (3, 5) and random search"),
+    ("8_hard_setting.png", "Hard-setting pilot: wide parameter ranges, defaults-first off, budget 10"),
+    ("10_full_budget.png", "Full experiment, 10 datasets: zero-shot, agent loop and random search by budget"),
+    ("11_full_datasets_b10.png", "Full experiment, budget 10: test normalized score per dataset"),
 ]
 
 
@@ -476,29 +481,29 @@ def main() -> None:
     def cell(tag: str, *cols: str) -> str:
         return " / ".join(_fmt(g.loc[tag, c]) for c in cols) if tag in g.index else "–"
 
-    lines = ["# Bulgular: ayarlar değişince val ve test puanı nasıl değişiyor?", "",
-             "Bu dosya `scripts/make_findings.py` ile `results/experiments.csv` tablosundan üretiliyor.",
-             "Puanlar 4 setin ortalaması, 1.0 en iyi.", "", MAIN_CONCLUSIONS, "",
-             "## Puanlar (val / test)", "",
-             "| Ayar | Prompt | 0.5B | qwen3:4b-instruct |", "|---|---|---|---|"]
+    lines = ["# Findings: how do the val and test scores change with the settings?", "",
+             "This file is generated by `scripts/make_findings.py` from the `results/experiments.csv` table.",
+             "Unless stated otherwise, points are the mean over 4 datasets, 1.0 is best.", "", MAIN_CONCLUSIONS, "",
+             "## Points (val / test)", "",
+             "| Setting | Prompt | 0.5B | qwen3:4b-instruct |", "|---|---|---|---|"]
     for label, small, big in SETTINGS:
         prompt = g.loc[big, "prompt"] if big in g.index else "–"
         lines.append(f"| {label} | {prompt} | {cell(small, 'val', 'test')} | {cell(big, 'val', 'test')} |")
-    lines += ["", "## Koşu başına davranış (eğitim sayısı / bozuk cevap)", "",
-              "| Ayar | 0.5B | qwen3:4b-instruct |", "|---|---|---|"]
+    lines += ["", "## Behaviour per run (trainings / broken replies)", "",
+              "| Setting | 0.5B | qwen3:4b-instruct |", "|---|---|---|"]
     for label, small, big in SETTINGS:
         lines.append(f"| {label} | {cell(small, 'trainings', 'invalid')} | {cell(big, 'trainings', 'invalid')} |")
-    lines += ["", "## Veri seti bazında test puanı", ""]
+    lines += ["", "## Test points per dataset", ""]
     per = d.pivot_table(index="tag", columns="dataset", values="test_points", aggfunc="mean")
     order = [t for pair in SETTINGS for t in pair[1:] if t in per.index]
     per = per.loc[order]
-    lines += ["| Deney | " + " | ".join(per.columns) + " |", "|---" * (len(per.columns) + 1) + "|"]
+    lines += ["| Experiment | " + " | ".join(per.columns) + " |", "|---" * (len(per.columns) + 1) + "|"]
     for tag, row in per.iterrows():
         lines.append(f"| {tag} | " + " | ".join(_fmt(v) for v in row) + " |")
-    lines += ["", "## Döngü işe yarıyor mu? Geri bildirimli ajan, geri bildirimsiz ajan, rastgele arama", "",
-              "qwen3:4b-instruct, bütçe 20, aynı 4 set. Normalize skor: 1 = referansın en iyisi, "
-              "0 = referansın en kötüsü; 1'in üstü referansı geçmek demek.", "",
-              "| Yöntem | Val puanı | Test puanı | Val normalize | Test normalize | Koşu |", "|---|---|---|---|---|---|"]
+    lines += ["", "## Does the loop work? Feedback agent, no-feedback agent, random search", "",
+              "qwen3:4b-instruct, budget 20, the same 4 datasets. Normalized score: 1 = the reference best, "
+              "0 = the reference worst; above 1 means beating the reference.", "",
+              "| Method | Val points | Test points | Val normalized | Test normalized | Runs |", "|---|---|---|---|---|---|"]
     h = d.groupby("tag").agg(val=("val_points", "mean"), test=("test_points", "mean"),
                              vn=("val_normalized", "mean"), tn=("test_normalized", "mean"), n=("run", "count"))
     for label, tag in LOOP_VALUE:
@@ -511,7 +516,7 @@ def main() -> None:
     lines += hard_section(d_all)
     lines += small_section(d_all)
     lines += full_section(d_all)
-    lines += ["", "## Grafikler", "", "`python scripts/make_figures.py` ile yeniden üretilir.", ""]
+    lines += ["", "## Figures", "", "Regenerated with `python scripts/make_figures.py`.", ""]
     for f, cap in FIGURES:
         if (ROOT / "results" / "figures" / f).exists():
             lines += [f"**{cap}**", "", f"![{cap}](figures/{f})", ""]
