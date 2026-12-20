@@ -13,9 +13,9 @@ See the status note at the end.
 
 ```
 configs/                 YAML settings (global, LLM, datasets, experiment)
-data/                    raw/, processed/, uploads/  (not committed)
-results/                 runs/, cache/, figures/, tables/  (not committed)
-notebooks/               exploration
+data/                    raw/ (OpenML download cache, not committed)
+results/                 experiments.csv, FINDINGS.md, figures/, tables/, reference/, runs/ (one example run)
+report/                  report.pdf
 scripts/                 CLI entry points (run_agent, run_baselines, run_experiment, make_report)
 tests/                   unit tests
 src/automl_agent/

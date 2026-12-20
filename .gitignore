@@ -18,3 +18,6 @@ report/report_new.docx
 ~$*
 /my_data/*.csv
 DEMO_KOMUTLARI.txt
+# report/: only the PDF is published; the sources stay local
+/report/*
+!/report/report.pdf
