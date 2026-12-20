@@ -309,6 +309,7 @@ def add_table(doc, ctx, body):
 def add_toc(doc) -> None:
     """A Word table-of-contents field (levels 1-2); Word fills it in (see export_pdf)."""
     h = doc.add_paragraph()
+    h.paragraph_format.page_break_before = True  # the contents get a page of their own
     r = h.add_run("Contents")
     r.bold = True
     r.font.size = Pt(14)
